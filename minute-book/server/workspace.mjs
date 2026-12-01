@@ -12,7 +12,7 @@ export function workspaceUrl(value, { isolated = true } = {}) {
   return url.href;
 }
 
-export function createWorkspace({ integrationsEnabled = false, inventoryUrl = "", booksUrl = "", hosted = false, sharedSession = false, analyticsEnabled = false, crmEnabled = false } = {}) {
+export function createWorkspace({ integrationsEnabled = false, salesReportingEnabled = false, inventoryUrl = "", booksUrl = "", hosted = false, sharedSession = false, analyticsEnabled = false, crmEnabled = false } = {}) {
   const isolated = !integrationsEnabled && !hosted;
   const urls = {
     inventory: workspaceUrl(inventoryUrl, { isolated }),
@@ -31,6 +31,7 @@ export function createWorkspace({ integrationsEnabled = false, inventoryUrl = ""
     ],
     integrations: {
       enabled: integrationsEnabled,
+      salesReportingEnabled,
       label: connected ? "Connected" : "Not connected",
       reason: integrationsEnabled ? "" : sharedSession ? "WooCommerce syncing and payment collection are disabled. Local Inventory and Minute Book are available." : "Development workspace. Live store connections are disabled.",
     },

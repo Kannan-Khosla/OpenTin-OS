@@ -70,6 +70,40 @@ const publicLookup = async () => [{
   address: "1.1.1.1",
   family: 4
 }];
+test('sales reporting reuses private credentials but cannot enable commerce writes',async t=>{
+  const requests=[];
+  const woo=await createWooCommerce({settingsPath:await settingsFile(t),enabled:false,reportingEnabled:true,
+    transport:async(settings,request)=>{assert.equal(settings.consumerSecret,credentials.consumerSecret);requests.push(request);return {items:[],total:0,totalPages:0};}});
+  await woo.saveSettings(credentials);
+  const settings=await woo.getSettings();
+  assert.equal(settings.integrationsEnabled,false);assert.equal(settings.connected,false);
+  assert.equal(settings.reportingEnabled,true);
+  assert.deepEqual(await woo.salesPage(1,undefined,settings.settingsRevision),{items:[],total:0,totalPages:0});
+  assert.equal(requests[0].path,'/wp-json/wc/v3/orders?page=1&per_page=100&orderby=id&order=asc');
+  assert.equal(requests[0].method,'GET');
+  await woo.salesPage(2,12,settings.settingsRevision);
+  assert.equal(requests[1].path,'/wp-json/wc/v3/orders/12/refunds?page=2&per_page=100&orderby=id&order=asc');
+  await assert.rejects(()=>woo.quote({}),/disabled/);
+  await assert.rejects(()=>woo.createSale({}),/disabled/);
+  await assert.rejects(()=>woo.salesPage(0));
+  await assert.rejects(()=>woo.salesPage(1,'../customers'));
+  await assert.rejects(()=>woo.salesPage(1,undefined,'stale'),/changed/);
+  assert.equal(requests.length,2);
+});
+
+test('secure reporting transport only permits GET orders/refunds and requires pagination headers',async()=>{
+  const seen=[];
+  const path='/wp-json/wc/v3/orders?page=1&per_page=100&orderby=id&order=asc';
+  const result=await secureWooRequest(credentials,{path},{lookup:publicLookup,
+    request:fakeHTTPS([{id:1}],{headers:{'x-wp-total':'1','x-wp-totalpages':'1'}},seen)});
+  assert.deepEqual(result,{items:[{id:1}],total:1,totalPages:1});
+  assert.equal(seen[0].options.method,'GET');
+  assert.equal(seen[0].url.includes(credentials.consumerSecret),false);
+  for(const bad of [{path,method:'POST'},{path:path.replace('orders?','customers?')},{path:path+'&consumer_key=leak'}])
+    await assert.rejects(()=>secureWooRequest(credentials,bad,{lookup:publicLookup,request:fakeHTTPS([])}),/Unsupported/);
+  await assert.rejects(()=>secureWooRequest(credentials,{path},{lookup:publicLookup,request:fakeHTTPS([])}),/invalid|pagination/i);
+});
+
 function salePayload(overrides = {}) {
   return {
     saleId: "11111111-1111-4111-8111-111111111111",

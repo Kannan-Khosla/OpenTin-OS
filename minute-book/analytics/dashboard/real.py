@@ -8,7 +8,7 @@ and refreshing the page updates the dashboard.
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from . import config, live_google, live_resend, sources
+from . import config, live_google, live_resend, live_sales, sources
 from .contract import DashboardPayload, FUNNEL_KEYS, FUNNEL_LABELS
 from .overview import OVERVIEW
 
@@ -20,7 +20,7 @@ GA4_UNBLOCK = ("Quick: export GA4 Reports > Acquisition > Traffic acquisition (a
 STORE_NONE = ("Sales reporting not connected",
               "No verified sales reporting feed is connected to Analytics. This does not mean the store has no sales. "
               "Use Minute Book for recorded financial transactions.")
-STORE_UNBLOCK = "Connect an approved sales reporting feed. Existing sales and stock workflows remain in Minute Book and Inventory."
+STORE_UNBLOCK = "Save approved WooCommerce credentials in Minute Book Settings and enable read-only Analytics reporting. Reporting does not enable payments or stock writes."
 EMAIL_NONE = ("Resend reporting not connected",
               "No verified email reporting source is connected to this workspace. Existing provider activity is not counted until reporting is configured.")
 EMAIL_UNBLOCK = ("OpenTin owner: create the Resend account and a key. Store administrator: add Resend's DNS records for opentin.ca "
@@ -67,6 +67,7 @@ def build_real_payload(days: int = config.LIVE_WINDOW_DAYS) -> DashboardPayload:
     gsc_live, gsc_error = live_google.fetch_gsc(days)
     ga4_live, ga4_error = live_google.fetch_ga4(days)
     resend, resend_error = live_resend.fetch_resend(days)
+    sales, sales_error = live_sales.fetch_sales(days)
     window = live_google.window(days)
     gsc = gsc_live or sources.read_gsc()      # live API first; the newest file export if that's unavailable
     ga4 = ga4_live or sources.read_ga4()
@@ -74,7 +75,8 @@ def build_real_payload(days: int = config.LIVE_WINDOW_DAYS) -> DashboardPayload:
     milestones = sources.read_milestones()
 
     traffic, geo_sessions = _traffic(ga4)
-    store = na("woocommerce", STORE_NONE, STORE_UNBLOCK)
+    store = na("woocommerce", (STORE_NONE[0],sales_error or STORE_NONE[1]), STORE_UNBLOCK)
+    purchase = na('ga4',('Purchase sessions not connected','Sales orders and counter purchases are not website sessions. A verified GA4 purchase-session report is required for this funnel step.'),EVENTS_UNBLOCK) if sales else store
 
     data = {
         "meta": {"client": "OpenTin", "site": "opentin.ca", "mode": "real", "generated_at": now,
@@ -85,19 +87,19 @@ def build_real_payload(days: int = config.LIVE_WINDOW_DAYS) -> DashboardPayload:
         "seo": _seo(gsc, before, current, sitemap, observations, milestones),
         "funnel": {"steps": [
             {"key": k, "label": label, "count": count}
-            for k, label, count in zip(FUNNEL_KEYS, FUNNEL_LABELS, _funnel_counts(ga4, traffic, store))
+            for k, label, count in zip(FUNNEL_KEYS, FUNNEL_LABELS, _funnel_counts(ga4, traffic, purchase))
         ]},
-        "revenue": {k: store for k in ("gross_sales", "refunds", "net_sales", "average_order_value", "revenue_trend")}
+        "revenue": sales.revenue.model_dump() if sales else {k: store for k in ("gross_sales", "refunds", "net_sales", "average_order_value", "revenue_trend")}
                    | {"revenue_by_channel": na("ga4", ("Needs orders and GA4 events",
-                                                       "Needs real orders and GA4 purchase events; neither exists yet."),
+                                                       "A verified GA4 purchase-revenue report is required for sales attribution by traffic channel."),
                                                STORE_UNBLOCK)},
-        "orders": {k: store for k in ("orders", "items_per_order", "orders_trend")},
-        "customers": {k: store for k in ("customers", "new_customers", "returning_customers", "repeat_purchase_rate")},
-        "products": _products(catalogue, store),
+        "orders": sales.orders.model_dump() if sales else {k: store for k in ("orders", "items_per_order", "orders_trend")},
+        "customers": sales.customers.model_dump() if sales else {k: store for k in ("customers", "new_customers", "returning_customers", "repeat_purchase_rate")},
+        "products": _products(catalogue, store) | ({"top_products": sales.topProducts.model_dump()} if sales else {}),
         "retention": _retention(resend, resend_error),
-        "geography": {"sessions_by_region": geo_sessions, "orders_by_province": store},
+        "geography": {"sessions_by_region": geo_sessions, "orders_by_province": sales.ordersByProvince.model_dump() if sales else store},
         "source_health": {"sources": _source_health(catalogue, current, sitemap, gsc, ga4, milestones,
-                                                    ga4_error, gsc_error, resend, resend_error)},
+                                                    ga4_error, gsc_error, resend, resend_error,sales,sales_error)},
     }
     return DashboardPayload.model_validate(data)
 
@@ -314,7 +316,7 @@ def _live_note(error: str | None) -> str:
 
 
 def _source_health(cat, snap, sitemap, gsc, ga4, milestones, ga4_error=None, gsc_error=None,
-                   resend=None, resend_error=None):
+                   resend=None, resend_error=None,sales=None,sales_error=None):
     live_unblock = (("Fix the live connection: " + (ga4_error or gsc_error)) if (ga4_error or gsc_error) else
                     "Set up the live Google connection (docs/CONNECTING-DATA.md, level 2): about 20 minutes, "
                     "then it refreshes itself. Until then, newer exports dropped into data/imports/ show on refresh.")
@@ -351,9 +353,9 @@ def _source_health(cat, snap, sitemap, gsc, ga4, milestones, ga4_error=None, gsc
         {"id": "ga4", "name": "Google Analytics 4", "feeds": ["traffic", "funnel", "geography"],
          "owner": "OpenTin owner", **ga4_row},
         {"id": "search_console", "name": "Google Search Console", "feeds": ["seo"], "owner": "OpenTin owner", **gsc_row},
-        {"id": "woocommerce", "name": "WooCommerce orders", "state": "not_connected", "last_refreshed": None,
-         "feeds": ["revenue", "orders", "customers", "funnel", "geography"],
-         "detail": STORE_NONE[1], "unblock": STORE_UNBLOCK, "owner": "Store administrator"},
+        {"id": "woocommerce", "name": "WooCommerce orders", "state": "connected" if sales else "not_connected", "last_refreshed": sales.asOf.date() if sales else None,
+         "feeds": ["revenue", "orders", "customers", "products", "geography"],
+         "detail": sales.detail if sales else sales_error or STORE_NONE[1], "unblock": None if sales else STORE_UNBLOCK, "owner": "Store administrator"},
         _resend_row(resend, resend_error),
         {"id": "catalogue", "name": "WooCommerce product export",
          "state": "manual_import" if cat else "not_connected", "last_refreshed": cat.as_of if cat else None,

@@ -87,6 +87,7 @@ export async function secureWooRequest(settings, {
   timeoutMs = 10000
 } = {}) {
   const storeUrl = validateStoreUrl(settings.storeUrl);
+  const reporting = method === 'GET' && /^\/wp-json\/wc\/v3\/orders(?:\/[1-9]\d{0,14}\/refunds)?\?page=[1-9]\d{0,2}&per_page=100&orderby=id&order=asc$/.test(path);
   const route = typeof path === "string" && path.startsWith(prefix + "/") ? path.slice(prefix.length) : "";
   const feed = route.match(/^\/financial-events\?after=(0|[1-9]\d{0,15})&per_page=100$/);
   const checkout = route.startsWith('/commerce-v2/') ? route.slice('/commerce-v2'.length) : '';
@@ -100,7 +101,7 @@ export async function secureWooRequest(settings, {
     ? /^\/(?:status|catalogue\?page=[1-9]\d{0,2}&per_page=100|sales\/[0-9a-f-]{36}|records\/receiving\/[1-9]\d{0,14})$/.test(route)
       || (feed && Number.isSafeInteger(Number(feed[1])))
     : method === "POST" && /^\/(?:quote|sales(?:\/[0-9a-f-]{36}\/complete)?)$/.test(route);
-  if (!(allowed || checkoutAllowed) || route !== route.trim()) fail("Unsupported store request.");
+  if (!(allowed || checkoutAllowed || reporting) || route !== route.trim()) fail("Unsupported store request.");
   const url = new URL(storeUrl + path);
   const controller = new AbortController();
   let timer;
@@ -173,7 +174,13 @@ export async function secureWooRequest(settings, {
           response.on("end", () => {
             try {
               const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-              if (status < 200 || status >= 300) reject(responseError(status, parsed));else resolve(parsed);
+              if (status < 200 || status >= 300) reject(responseError(status, parsed));
+              else if (reporting) {
+                const total=response.headers['x-wp-total'],pages=response.headers['x-wp-totalpages'];
+                if(!/^\d{1,8}$/.test(total||'')||!/^\d{1,5}$/.test(pages||''))
+                  reject(wooError('Sales reporting returned invalid pagination headers.',{code:'invalid_response'}));
+                else resolve({items:parsed,total:Number(total),totalPages:Number(pages)});
+              } else resolve(parsed);
             } catch {
               reject(wooError("The store returned invalid JSON.", {
                 code: "invalid_response"
@@ -528,6 +535,7 @@ export async function createWooCommerce({
   settingsDatabase,
   settingsKey = process.env.MINUTE_BOOK_SETTINGS_KEY,
   enabled = true,
+  reportingEnabled = false,
   commerceVersion = 1,
   transport = secureWooRequest
 }) {
@@ -617,12 +625,13 @@ export async function createWooCommerce({
       consumerSecretConfigured: Boolean(settings.consumerSecret),
       ...health,
       integrationsEnabled: enabled,
+      reportingEnabled,
       ...(!enabled ? { connected: false, lastError: "Live store connections are disabled in this workspace.", capabilities: emptyHealth().capabilities, inventory: emptyHealth().inventory } : {}),
       settingsRevision: revision
     };
   }
   async function saveSettings(body) {
-    if (!enabled) fail("Live store connections are disabled in this workspace.", 409);
+    if (!enabled && !reportingEnabled) fail("Live store connections are disabled in this workspace.", 409);
     const save = async () => {
       const current = await readState();
       const next = validateSettings(body, current.settings);
@@ -707,6 +716,26 @@ export async function createWooCommerce({
     };
     return writeState(write);
   }
+  async function salesPage(page,orderId,expectedRevision) {
+    if(!reportingEnabled)fail('Sales reporting connections are disabled in this workspace.',409);
+    requireShape(Number.isSafeInteger(page)&&page>=1&&page<=100
+      &&(orderId===undefined||Number.isSafeInteger(orderId)&&orderId>0&&orderId<1e15));
+    const {settings,revision}=await readState();
+    if(expectedRevision!==undefined&&expectedRevision!==revision)throw changed();
+    if(!settings.consumerKey||!settings.consumerSecret)fail('Save WooCommerce credentials before connecting.',409);
+    try {
+      const path='/wp-json/wc/v3/orders'+(orderId===undefined?'':`/${orderId}/refunds`)+`?page=${page}&per_page=100&orderby=id&order=asc`;
+      const result=await transport({...settings},{path,method:'GET'});
+      if((await readState()).revision!==revision)throw changed();
+      const serialized=JSON.stringify(result);
+      requireShape(typeof serialized==='string'&&Buffer.byteLength(serialized)<=maxResponseBytes
+        &&![settings.consumerKey,settings.consumerSecret,Buffer.from(settings.consumerKey+':'+settings.consumerSecret).toString('base64')].some(secret=>serialized.includes(secret)));
+      return result;
+    }catch(error){
+      if(error.code==='settings_changed')throw error;
+      throw wooError('The read-only sales reporting request failed. Check the saved read permission and retry.');
+    }
+  }
   async function testConnection() {
     const {
       revision
@@ -781,6 +810,7 @@ export async function createWooCommerce({
   const inventoryProofRequired = async () => fail('The Inventory checkout adapter and its exact v2 proof are required for this operation.',409);
   return {
     getSettings,
+    salesPage,
     saveSettings,
     testConnection,
     catalogue,

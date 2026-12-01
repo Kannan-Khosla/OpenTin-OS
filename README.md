@@ -107,6 +107,7 @@ This suite accepts localhost only, blocks external browser requests, exercises f
 - [ERPNext setup](minute-book/ERPNEXT_SETUP.md)
 - [GST setup](minute-book/GST_SETUP.md)
 - [WooCommerce setup](minute-book/WOO_SETUP.md)
+- [Read-only Analytics sales connector](minute-book/ANALYTICS_SALES_SETUP.md)
 
 `npm --prefix minute-book run build` compiles both React apps and synchronizes the shared theme. The single-app release supervisor runs Books, the private Inventory API/worker and private Analytics/CRM service. PostgreSQL uses isolated schemas for the separate domains.
 

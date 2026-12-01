@@ -55,3 +55,10 @@ test('Analytics shares the host and needs both the installed service and explici
   for(const value of [false,undefined,1,'true'])assert.equal(module({analyticsRead:value}).available,false);
   assert.equal(createWorkspace()({capabilities:{analyticsRead:true}}).modules.find(item=>item.id==='analytics').available,false);
 });
+
+test('read-only sales setup is advertised independently of payment and stock permissions',()=>{
+  const view=createWorkspace({salesReportingEnabled:true,integrationsEnabled:false,sharedSession:true,analyticsEnabled:true})({capabilities:{analyticsRead:true}});
+  assert.equal(view.integrations.salesReportingEnabled,true);
+  assert.equal(view.integrations.enabled,false);
+  assert.equal(view.mode,'isolated');
+});

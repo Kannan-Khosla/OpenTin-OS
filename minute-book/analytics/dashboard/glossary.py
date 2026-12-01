@@ -32,9 +32,9 @@ SECTION_TITLES = {
 
 GA4 = "GA4 (Google Analytics 4), property 'OpenTin - opentin.ca'"
 GSC = "Google Search Console, property https://opentin.ca/"
-WOO = "WooCommerce orders (read-only REST API or Analytics export)"
+WOO = "WooCommerce orders and itemized refunds (read-only REST API through the Books backend)"
 ESP = "Email service provider reporting (platform not chosen yet)"
-PAID = "Paid orders = status Processing or Completed; test, failed, cancelled and pending orders are excluded."
+PAID = "Processing and Completed orders, plus Refunded orders with a recorded payment date. Flagged WooPayments test orders are excluded; WooPayments sales require production-mode metadata. Pending, failed, cancelled and on-hold orders are excluded. Dates use the order-created cohort in America/Edmonton."
 
 GLOSSARY: list[MetricDef] = [
     # Traffic
@@ -117,10 +117,11 @@ GLOSSARY: list[MetricDef] = [
               "Should match Orders within a few percent; a bigger gap means tracking is losing orders."),
     # Revenue
     MetricDef("revenue.gross_sales", "Gross sales", "cad",
-              "Value of products sold in paid orders, before refunds. Excludes tax and shipping.",
+              "Product totals after discounts and before refunds. Excludes tax, shipping and fees.",
               "sum of paid order line totals", WOO, PAID),
     MetricDef("revenue.refunds", "Refunds", "cad",
-              "Money returned to customers for orders in the period.", "sum of refund amounts", WOO),
+              "Itemized product refunds for orders created in the selected period, as of the refresh time. Excludes refunded tax, shipping and fees.", "sum of refunded product line totals", WOO,
+              "An order-cohort report, not a cash-refund-date report. Amount-only refunds withhold affected financial totals until itemized."),
     MetricDef("revenue.net_sales", "Net sales", "cad",
               "What the store kept from product sales.", "gross sales - refunds", WOO),
     MetricDef("revenue.average_order_value", "Average order value", "cad",
@@ -162,7 +163,8 @@ GLOSSARY: list[MetricDef] = [
     MetricDef("products.products_by_brand", "Products by brand", "list",
               "How many products each brand has in the catalogue.", "export rows grouped by Brands", "WooCommerce product export CSV"),
     MetricDef("products.top_products", "Top products", "list",
-              "Best sellers in the period by net sales, with units.", "paid order lines grouped by product", WOO),
+              "Top 20 products by product net sales, with units after itemized returns.", "paid order lines grouped by product and variation ID", WOO,
+              "Brand is not recorded in the orders API. Manual product lines stay separate. Amount-only refunds withhold this ranking."),
     # Retention
     MetricDef("retention.subscribers", "Email subscribers", "count",
               "Contacts who agreed to marketing email and haven't unsubscribed.", "ESP subscribed contacts", ESP,

@@ -1,0 +1,52 @@
+# Analytics sales reporting
+
+Books reads WooCommerce orders/refunds through its existing bounded HTTPS transport and saved server credentials. Analytics reads **aggregates only** from a private loopback endpoint using a separate service key. The public Analytics gateway keeps the existing staff permissions. No customer identities, order rows or WooCommerce credentials reach Analytics or its browser payload.
+
+## Connection and permissions
+
+The default remains offline. When approved credentials are available, `OPENTIN_ANALYTICS_CONNECTIONS=enabled` enables read-only reporting; retain the persistent `MINUTE_BOOK_SETTINGS_KEY`. In **Minute Book → Connections**, save the canonical HTTPS store URL and a dedicated WooCommerce **Read** key belonging to a user that can read all orders. Standard WooCommerce REST v3 is sufficient for reporting; it needs no bridge, WooPayments or Stripe secret. Verify status in **Analytics → Connections**.
+
+Reporting is independent of transaction permissions. Keep these disabled during acceptance:
+
+```text
+MINUTE_BOOK_INTEGRATIONS=disabled
+OPENTIN_OS_INTEGRATIONS=disabled
+OPENTIN_CHECKOUT_ENABLED=false
+OPENTIN_WEBSITE_CHECKOUT_ENABLED=false
+MINUTE_BOOK_ACCOUNTING_CONNECTIONS=disabled
+MINUTE_BOOK_ERPNEXT_POSTING=disabled
+```
+
+The existing Analytics connection flag also controls its Google/Resend reads. Without their dedicated credentials those sources remain unavailable. No keys or connections were enabled for the live store in this build. Synthetic acceptance injects an invented transport in a disposable localhost harness; the normal application never loads test fixtures.
+
+## What the figures mean
+
+- The 7/28/90-day windows end yesterday in `America/Edmonton`, with an equally sized comparison window.
+- Processing/Completed orders count, including zero-priced product orders. Fully Refunded orders count when their original payment date is recorded. Pending, failed, cancelled, on-hold and checkout drafts do not count. WooPayments orders must have `_wcpay_mode=prod`; `test` orders are excluded and unknown modes fail closed.
+- Product sales are **after discounts, before refunds**, excluding tax, shipping and fees. Product refunds reduce their **original order-created cohort**, regardless of the refund date. These are reporting cohorts, not cash/GST return totals. Current and previous cohorts are recalculated as of the refresh time. Average order values round to the nearest cent after dividing integer product cents by the order count.
+- Itemized refunds reconcile product, tax, shipping and fee amounts. Amount-only refunds withhold affected net sales, averages, trends and rankings rather than guessing a product allocation. Counts remain available. An incomplete comparison has no fabricated prior amount.
+- Website and counter orders recorded in WooCommerce count once by Woo order ID. Books ledger projections are not added again. Local-only/manual ledger entries without Woo orders are outside this reporting source.
+- Customer counts link account IDs with normalized billing emails in server memory. Guest/account purchases are joined when the source establishes that link. Missing or ambiguous identities withhold customer metrics. First/repeat purchases use the complete fetched paid-order history, through each period end.
+- Product rankings show up to 20 products, grouped by product/variation ID, with itemized returns deducted. Brands are not in the order response and show “Not recorded”. Order geography uses country/province codes; missing locations are labelled “Not recorded”.
+- Order counts do not substitute for GA4 purchase sessions or channel attribution; those metrics still require their own verified source.
+
+## Freshness and failure
+
+Only validated aggregate reports are cached in memory for ten minutes, keyed by settings revision, reporting day and range. Concurrent identical requests share the read. A saved connection change invalidates the cache. Refresh reloads the page; a successful source may use its ten-minute cache. Failures are not cached and can be retried immediately. Expired/failed, malformed, mixed-currency, duplicate, inconsistent or incomplete reads show an unavailable reason, not partial or stale totals. Only CAD is supported.
+
+Reads are bounded to 100 pages/10,000 orders, 200 total order/refund requests and a 25-second between-request deadline, with the existing ten-second HTTPS timeout. Pagination totals, page sizes, identifiers and settings revision must agree. Refund details are read only for the current/comparison cohorts. Larger/slower stores require a checkpointed reporting importer before increasing these limits. This reads WooCommerce's current records; the API does not provide a transactional historical snapshot.
+
+The internal endpoint accepts only an exact loopback host, the private service bearer and GET with a supported range. Browser cookies, Origin and forwarded requests are refused. The key is generated by the supervisor and never sent to the browser. Outbound HTTPS retains DNS pinning, private-address rejection, redirect refusal and response limits. No new database migration is needed.
+
+## Verification
+
+From the repository root, after installing the existing dependencies:
+
+```bash
+node --test minute-book/tests/analytics-sales*.test.mjs minute-book/tests/woo-client.test.mjs minute-book/tests/os-analytics.test.mjs minute-book/tests/workspace.test.mjs
+(cd minute-book/analytics && "$OPENTIN_PYTHON" -m pytest -q)
+```
+
+`Opentin Inventory/frontend/e2e/os-analytics-sales.spec.js` tests the actual authenticated integrated application at 320/390/768/1440px with Chromium, Firefox and WebKit. It requires a synthetic localhost instance, `OPENTIN_E2E_ANALYTICS_SALES=1`, `OPENTIN_E2E_OS_URL`, and private local owner credentials in `OPENTIN_E2E_OS_USERNAME`/`OPENTIN_E2E_OS_PASSWORD`. Optional failure/empty controls require `OPENTIN_E2E_SALES_CONTROL_DIR` pointing at the disposable fixture directory. The browser blocks external requests. Do not point this suite at a real store or put credentials in source.
+
+Authoritative API references: [WooCommerce orders](https://github.com/woocommerce/woocommerce-rest-api-docs/blob/trunk/source/includes/wp-api-v3/_orders.md), [pagination](https://developer.woocommerce.com/docs/apis/rest-api/), [itemized refunds](https://github.com/woocommerce/woocommerce/blob/trunk/docs/apis/rest-api/v3/order-refunds.mdx), [WooPayments mode constants](https://github.com/Automattic/woocommerce-payments/blob/develop/includes/constants/class-order-mode.php).

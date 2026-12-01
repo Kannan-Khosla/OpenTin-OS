@@ -216,6 +216,10 @@ def page_summary(slug: str, p: DashboardPayload, present: bool = False) -> str:
     no_sales = _v(p, "orders.orders") is None
     if slug == "overview":
         parts = []
+        if not no_sales:
+            sales=_v(p,'revenue.net_sales')
+            parts.append(f"{_n(_v(p,'orders.orders'))} paid orders in the last {days} days"
+                         + (f", {fmt_value(sales,'cad')} in product net sales." if sales is not None else "."))
         if users is not None and sessions is not None:
             parts.append(f"{_n(users)} people visited opentin.ca in the last {days} days, across {_n(sessions)} sessions.")
         if clicks is not None and impressions is not None:
@@ -253,7 +257,7 @@ def page_summary(slug: str, p: DashboardPayload, present: bool = False) -> str:
         total, live, stock = (_v(p, f"products.{k}") for k in ("products_total", "products_published", "products_in_stock"))
         if total is not None and live is not None:
             return f"{_n(total)} products in the catalogue, {_n(live)} live on the site" + (f", {_n(stock)} in stock." if stock is not None else ".")
-        return "The catalogue as the store exports it."
+        return "Product performance from paid WooCommerce orders, read-only." if _v(p,'products.top_products') is not None else "The catalogue as the store exports it."
     if slug == "retention":
         sent = _v(p, "retention.emails_sent")
         if sent:

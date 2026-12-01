@@ -34,7 +34,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
     };
   }, []);
   async function run(action) {
-    if (connection?.integrationsEnabled === false) return;
+    if (connection?.integrationsEnabled === false && !(connection.reportingEnabled && action === "save")) return;
     setBusy(action);
     setError("");
     try {
@@ -49,7 +49,9 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
         setConsumerSecret("");
         await onRefresh();
         notify(
-          "WooCommerce credentials saved on this computer. Test the connection next.",
+          connection?.reportingEnabled && connection?.integrationsEnabled === false
+            ? "Connection saved on the server. Open Analytics to check read-only sales reporting."
+            : "Connection saved on the server. Test the connection next.",
         );
       } else {
         await api(`/woocommerce/${action}`, {});
@@ -70,6 +72,8 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
     }
   }
   const isolated = connection?.integrationsEnabled === false;
+  const reportingOnly = isolated && connection?.reportingEnabled === true;
+  const settingsDisabled = isolated && !reportingOnly;
   const connected = !isolated && connection?.connected;
   return (
     <div className="woo-setup-grid">
@@ -77,12 +81,12 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
         <div className="panel-heading">
           <div>
             <p className="eyebrow">YOUR STORE CONNECTION</p>
-            <h2>WooCommerce + WooPayments</h2>
-            <p>Bring your products, stock and payments into one book.</p>
+            <h2>{reportingOnly ? "WooCommerce sales reporting" : "WooCommerce + WooPayments"}</h2>
+            <p>{reportingOnly ? "Read-only order reporting. Payments and inventory writes remain disabled." : "Bring your products, stock and payments into one book."}</p>
           </div>
           <span className={`status-badge ${connected ? "success" : "warning"}`}>
             <span />
-            {isolated ? "Disabled for development" : connected
+            {reportingOnly ? "Reporting only" : isolated ? "Disabled for development" : connected
               ? "Connected"
               : connection?.configured
                 ? "Ready to test"
@@ -103,7 +107,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
               onChange={(event) => setStoreUrl(event.target.value)}
               required
               placeholder="https://opentin.ca"
-              disabled={!!busy || isolated}
+              disabled={!!busy || settingsDisabled}
             />
           </label>
           <div className="form-row">
@@ -120,8 +124,8 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
                     ? "Saved · enter a replacement"
                     : "ck_…"
                 }
-                required={!connection?.configured}
-                disabled={!!busy || isolated}
+                required={!connection?.consumerKeyConfigured}
+                disabled={!!busy || settingsDisabled}
               />
             </label>
             <label className="field">
@@ -139,16 +143,16 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
                     ? "Saved · enter a replacement"
                     : "cs_…"
                 }
-                required={!connection?.configured}
-                disabled={!!busy || isolated}
+                required={!connection?.consumerSecretConfigured}
+                disabled={!!busy || settingsDisabled}
               />
             </label>
           </div>
           <p className="form-hint">
-            <ShieldCheck size={15} /> {isolated ? "Live connections are disabled. Keep using the deployed WordPress system; add credentials during the approved connection stage." : "Saved on the server. Existing secrets are never sent back to this page."}
+            <ShieldCheck size={15} /> {reportingOnly ? "Use a dedicated WooCommerce Read key for reporting. Secrets stay on the server. Saving a key does not enable transactions." : isolated ? "Live connections are disabled. Keep using the deployed WordPress system; add credentials during the approved connection stage." : "Saved on the server. Existing secrets are never sent back to this page."}
           </p>
           <div className="connection-actions">
-            <button className="button primary" disabled={!!busy || !connection || isolated}>
+            <button className="button primary" disabled={!!busy || !connection || settingsDisabled}>
               <KeyRound size={17} />
               {busy === "save" ? "Saving…" : "Save connection"}
             </button>
@@ -168,7 +172,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
             {error}
           </p>
         )}
-        {connection?.lastError && !error && (
+        {connection?.lastError && !error && !reportingOnly && (
           <p className="form-error" role="status">
             {connection.lastError}
           </p>
@@ -227,13 +231,12 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
           </button>
         </div>
         <p className="panel-note">
-          The store workspace starts with an empty book. Demo sales are never
-          sent to WooCommerce.
+          {reportingOnly ? <>View verified sales in <a href="/analytics/sources">Analytics → Connections</a>. Reporting includes website and counter orders recorded in WooCommerce once.</> : "The store workspace starts with an empty book. Demo sales are never sent to WooCommerce."}
         </p>
       </section>
       <aside className="panel woo-checklist">
         <p className="eyebrow">ONE-TIME SETUP</p>
-        <h2>
+        {reportingOnly ? <><h2>Connect sales reporting</h2><ol><li><strong>Create a dedicated reporting key</strong><p>WooCommerce → Settings → Advanced → REST API. Use a user with order-read permission and select Read.</p></li><li><strong>Save the key pair here</strong><p>No WordPress bridge, WooPayments key or Stripe key is required for reporting.</p></li><li><strong>Open Analytics</strong><p>Revenue, Orders, Customers, Products and Geography show verified aggregates. Missing or incomplete source data is explained.</p></li></ol></> : <><h2>
           A familiar checkout.
           <br />
           Your existing gateway.
@@ -276,6 +279,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
             </p>
           </li>
         </ol>
+        </>}
         <a
           className="text-button"
           href="https://woocommerce.com/document/woocommerce-rest-api/"
@@ -284,7 +288,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
         >
           WooCommerce key setup <ExternalLink size={14} />
         </a>
-        <div className="woo-phone-note">
+        {!reportingOnly && <div className="woo-phone-note">
           <Smartphone size={24} />
           <div>
             <strong>Taking contactless payments?</strong>
@@ -301,7 +305,7 @@ export default function WooConnection({ onRefresh, onWorkspace, notify }) {
               Check supported devices
             </a>
           </div>
-        </div>
+        </div>}
       </aside>
     </div>
   );

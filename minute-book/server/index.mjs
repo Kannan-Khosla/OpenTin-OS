@@ -1,10 +1,11 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve, dirname, join, extname } from "node:path";
 import { readFileSync } from "node:fs";
 import { createLedger, fail } from "./ledger.mjs";
 import { createWooCommerce } from "./woocommerce.mjs";
+import {createSalesReporter,analyticsSalesKey} from './analytics-sales.mjs';
 import { createStoreLedger } from "./store-ledger.mjs";
 import { createAuth } from "./auth.mjs";
 import { createReceipts } from "./receipts.mjs";
@@ -101,6 +102,7 @@ export async function createApp({
   inventoryTarget = "",
   analyticsTarget = "",
   analyticsSecret = "",
+  analyticsSalesEnabled = process.env.OPENTIN_ANALYTICS_CONNECTIONS === 'enabled',
   crmTarget = "",
   crmSecret = "",
   inventorySecret = "",
@@ -120,7 +122,7 @@ export async function createApp({
     if (origin.protocol !== "https:" || origin.origin !== publicOrigin || origin.username || origin.password) fail("MINUTE_BOOK_PUBLIC_ORIGIN must be an exact HTTPS origin.");
     if (!authEnabled) fail("Authentication is required for hosted mode.");
   }
-  const workspaceView = createWorkspace({ integrationsEnabled, inventoryUrl, booksUrl, hosted: Boolean(publicOrigin), sharedSession: Boolean(inventoryTarget || analyticsTarget || crmTarget), analyticsEnabled: Boolean(analyticsTarget), crmEnabled: Boolean(crmTarget) });
+  const workspaceView = createWorkspace({ integrationsEnabled, salesReportingEnabled: analyticsSalesEnabled, inventoryUrl, booksUrl, hosted: Boolean(publicOrigin), sharedSession: Boolean(inventoryTarget || analyticsTarget || crmTarget), analyticsEnabled: Boolean(analyticsTarget), crmEnabled: Boolean(crmTarget) });
   let auth, identity, ledger, woo, store, receipts, quickbooks, accounting, gst, intakeJobs;
   try {
     auth = authEnabled ? await createAuth({
@@ -145,6 +147,7 @@ export async function createApp({
       settingsDatabase: databaseUrl ? auth?.database : undefined,
       settingsKey,
       enabled: integrationsEnabled,
+      reportingEnabled: analyticsSalesEnabled,
       commerceVersion: inventoryCheckoutEnabled ? 2 : 1,
       transport: wooTransport
     });
@@ -188,6 +191,8 @@ export async function createApp({
     await Promise.allSettled([store?.close(), ledger?.close(), auth?.close()]);
     throw error;
   }
+  const salesReport=createSalesReporter({woo,enabled:analyticsSalesEnabled});
+  const salesServiceKey=analyticsSecret&&analyticsSalesKey(analyticsSecret);
   let inventoryGateway, analyticsGateway, crmGateway, websiteBridge;
   try {
     inventoryGateway = inventoryTarget ? createInventoryGateway({ target: inventoryTarget, secret: inventorySecret, directory: inventoryDirectory, auth, publicOrigin }) : null;
@@ -239,6 +244,18 @@ export async function createApp({
       const url = new URL(request.url, `http://127.0.0.1:${port}`);
       if (inventoryGateway && (url.pathname === "/inventory" || url.pathname.startsWith("/inventory/"))) response.setHeader("Cache-Control", "private, no-store");
       if (![`127.0.0.1:${port}`, `localhost:${port}`, ...(publicOrigin ? [new URL(publicOrigin).host] : [])].includes(request.headers.host)) fail("Use the local Minute Book address.", 403);
+      if(url.pathname==='/internal/analytics-sales') {
+        response.setHeader('Cache-Control','private, no-store');
+        const supplied=request.headers.authorization||'',expected='Bearer '+salesServiceKey;
+        if(!salesServiceKey||request.headers.host!==`127.0.0.1:${port}`||request.socket.remoteAddress!=='127.0.0.1'
+          ||request.headers.origin||request.headers.cookie||Object.keys(request.headers).some(name=>name.startsWith('x-forwarded-'))
+          ||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))
+          return send(404,{error:'Not found.'});
+        if(request.method!=='GET')return send(405,{error:'Reporting only supports GET.'});
+        if(!/^\?range=(7|28|90)$/.test(url.search)||Number(request.headers['content-length']||0)>0||request.headers['transfer-encoding'])
+          return send(400,{error:'Choose a 7, 28 or 90 day reporting range.'});
+        return send(200,await salesReport(Number(url.searchParams.get('range'))));
+      }
       if (process.env.DYNO && request.headers["x-forwarded-proto"] !== "https") {
         response.writeHead(308, {
           Location: `${publicOrigin}${request.url}`

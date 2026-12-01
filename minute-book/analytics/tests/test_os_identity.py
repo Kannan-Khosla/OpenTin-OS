@@ -84,3 +84,15 @@ def test_preferences_are_prefixed_and_external_actions_do_not_mutate_drafts(inte
     response=request(client,'/email/campaigns/'+saved['id'],'POST',body)
     assert response.status_code==423
     assert backend.get('campaigns',saved['id'])==saved
+
+
+def test_switching_report_view_preserves_the_mounted_sales_page_and_range(integrated):
+    from urllib.parse import urlencode
+    client,_=integrated
+    html=request(client,'/revenue?range=7').get_data(as_text=True)
+    target=re.search(r'name="next" value="([^"]+)"',html).group(1)
+    assert target=='/analytics/revenue?range=7'
+    csrf=re.search(r'name="csrf" value="([^"]+)"',html).group(1)
+    body=urlencode({'csrf':csrf,'view':'setup','next':target}).encode()
+    response=request(client,'/view','POST',body)
+    assert response.status_code==302 and response.headers['Location']==target

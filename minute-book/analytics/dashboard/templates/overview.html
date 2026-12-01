@@ -3,7 +3,7 @@
 {% block content %}
 <section class="band" aria-label="Headline numbers">
   {% if present %}
-    {% for path, label in [('traffic.users', 'Visitors'), ('traffic.sessions', 'Sessions'), ('seo.clicks', 'Search clicks'), ('seo.impressions', 'Search impressions')] %}{{ ui.tile(path, label, highlight=loop.first) }}{% endfor %}
+    {% for path, label in [('revenue.net_sales', 'Net sales'), ('orders.orders', 'Orders'), ('traffic.users', 'Visitors'), ('traffic.sessions', 'Sessions'), ('seo.clicks', 'Search clicks'), ('seo.impressions', 'Search impressions')] %}{{ ui.tile(path, label, highlight=loop.first) }}{% endfor %}
   {% else %}
     {% for t in p.overview.tiles %}{{ ui.tile(t.metric, t.label, highlight=loop.first) }}{% endfor %}
   {% endif %}

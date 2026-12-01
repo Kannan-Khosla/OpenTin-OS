@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { resolve, join } from "node:path";
 import { createHmac, randomBytes } from "node:crypto";
 import { deriveInventoryServiceKeys } from "../server/inventory-service-client.mjs";
+import { analyticsSalesKey } from '../server/analytics-sales.mjs';
 
 export const root = fileURLToPath(new URL("..", import.meta.url));
 export const inventoryRoot = process.env.OPENTIN_INVENTORY_ROOT || (existsSync(join(root, "inventory/backend")) ? join(root, "inventory") : resolve(root, "../Opentin Inventory"));
@@ -34,6 +35,8 @@ export function analyticsEnvironment(secret) {
     OPENTIN_ANALYTICS_INTERNAL_SECRET:secret,OPENTIN_ANALYTICS_DATABASE_URL:database,OPENTIN_ANALYTICS_PUBLIC_ORIGIN:origin,
     OPENTIN_ANALYTICS_DATABASE_CA_FILE:process.env.OPENTIN_ANALYTICS_DATABASE_CA_FILE || '/usr/lib/ssl/certs/ca-certificates.crt',
     OPENTIN_ANALYTICS_SESSION_KEY:createHmac('sha256',settingsKey).update('opentin-analytics-session-v1').digest('hex'),
+    OPENTIN_ANALYTICS_SALES_URL:`http://127.0.0.1:${process.env.PORT || process.env.MINUTE_BOOK_PORT || 4318}/internal/analytics-sales`,
+    OPENTIN_ANALYTICS_SALES_KEY:analyticsSalesKey(secret),
     OPENTIN_ANALYTICS_DATA_DIR:join(data,'analytics'),OPENTIN_SEO_DIR:process.env.OPENTIN_ANALYTICS_SEO_DIR || join(data,'analytics','seo'),
     OPENTIN_LIVE_GOOGLE:connected?'1':'0',OPENTIN_LIVE_RESEND:connected?'1':'0',OPENTIN_RESEND_WRITES:'0',
     OPENTIN_GA4_PROPERTY_ID:connected?(process.env.OPENTIN_ANALYTICS_GA4_PROPERTY_ID||''):'',

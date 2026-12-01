@@ -666,8 +666,8 @@ export default function App({ session, reloadSession, onSignOut }) {
               )}
               {page === "connections" && capabilities.administration && (
                 <>
-                  {suite.mode === "isolated" ? <section className="panel permission-state"><Link2 size={26} /><h2>Connections come after acceptance.</h2><p>This development workspace cannot save store keys, collect live payments or write live stock. Your current WordPress system remains in use.</p></section> : <WooConnection
-                    onRefresh={refresh}
+                  {suite.mode === "isolated" && !suite.integrations?.salesReportingEnabled ? <section className="panel permission-state"><Link2 size={26} /><h2>Connections come after acceptance.</h2><p>This development workspace cannot save store keys, collect live payments or write live stock. Your current WordPress system remains in use.</p></section> : <WooConnection
+                    onRefresh={() => { guard.mark(false); return refresh(); }}
                     onWorkspace={changeWorkspace}
                     notify={setToast}
                   />}
