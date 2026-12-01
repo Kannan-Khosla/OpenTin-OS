@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block head_tools %}
+{% if not is_new %}<div class="ph-tools"><div class="ph-row">{{ em.status_badge(c.status or 'draft') }}</div></div>{% endif %}
+{% endblock %}
+{% block content %}
+{% set locked = c.status in ('sent', 'scheduled') %}
+{% if not designs %}
+<div class="notice notice-warn">{{ icon('alert') }}<b>No email designs yet</b><p>A campaign sends one design. Make one from a starter first.</p>
+  <a class="btn" href="{{ url_for('templates') }}#new">{{ icon('template') }} Email designs</a></div>
+{% endif %}
+<div class="editor">
+  <div class="stack">
+    <form method="post" action="{{ url_for('campaign_create') if is_new else url_for('campaign', item_id=c.id) }}" class="sheet" id="campaign-form">
+      {{ em.csrf() }}
+      <header class="sheet-head"><div><h2>Campaign</h2><p class="sheet-sub">Saved here as a draft. Nothing is sent from this form.</p></div></header>
+      <fieldset class="sheet-body form-grid" style="border:0;margin:0"{% if locked %} disabled{% endif %}>
+        <label class="field span-2"><span>Name <small>only you see this</small></span><input type="text" name="name" value="{{ c.name }}" maxlength="80" required placeholder="October restock"></label>
+        <label class="field span-2"><span>Subject <span class="counter" data-count-for="subject" data-limit="{{ limits[0] }}"></span></span>
+          <input id="subject" type="text" name="subject" value="{{ c.subject }}" maxlength="120" placeholder="Leave empty to use the design's subject">
+          <small>About {{ limits[0] }} characters show in most inboxes.</small></label>
+        <label class="field span-2"><span>Preview text <span class="counter" data-count-for="preheader" data-limit="{{ limits[1] }}"></span></span>
+          <input id="preheader" type="text" name="preheader" value="{{ c.preheader }}" maxlength="200" placeholder="Leave empty to use the design's preview text">
+          <small>The grey line after the subject. About {{ limits[1] }} characters show.</small></label>
+        <label class="field"><span>Email design</span>
+          <select name="template_id">{% for d in designs %}<option value="{{ d.id }}"{% if d.id == c.template_id %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+            {% if not designs %}<option value="">No designs yet</option>{% endif %}</select></label>
+        <label class="field"><span>Audience <small>a Resend segment</small></span>
+          <select name="segment_id"><option value="">Choose a segment</option>
+            {% for s in state.segments %}<option value="{{ s.id }}"{% if s.id == c.segment_id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+          {% if not state.segments %}<small>{% if state.ready %}Resend has no segments yet: <a href="{{ url_for('audience') }}">create one</a>.{% else %}Resend isn't connected.{% endif %}</small>{% endif %}</label>
+        <label class="field"><span>Send on <small>Mountain Time</small></span><input type="date" name="planned_date" value="{{ c.planned_date }}"></label>
+        <label class="field"><span>At</span><input type="time" name="planned_time" value="{{ c.planned_time or '09:00' }}"><small>Quiet hours 21:00 to 08:00 are blocked.</small></label>
+        <label class="field span-2"><span>Goal</span>
+          <select name="goal">{% for g in goals %}<option{% if g == c.goal %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></label>
+      </fieldset>
+      <div class="sheet-foot">
+        <span class="muted">{% if c.campaign_slug %}Links are tagged utm_campaign={{ c.campaign_slug }}{% else %}Links get a utm_campaign tag from the name{% endif %}</span>
+        <div class="btn-row">
+          {% if not is_new and not locked %}
+          <button class="btn btn-quiet" type="submit" name="action" value="duplicate" formnovalidate>{{ icon('copy') }} Duplicate</button>
+          <button class="btn" type="submit" name="action" value="push"{% if not state.ready %} disabled{% endif %}>{{ icon('inbox') }} Save to Resend</button>
+          {% endif %}
+          {% if not locked %}<button class="btn btn-primary" type="submit" name="action" value="save">{{ icon('check') }} {{ 'Create draft' if is_new else 'Save' }}</button>{% endif %}
+          {% if locked %}<button class="btn" type="submit" name="action" value="duplicate">{{ icon('copy') }} Duplicate to edit</button>{% endif %}
+        </div>
+      </div>
+    </form>
+
+    {% if draft %}
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Preview</h2><p class="sheet-sub">The design “{{ (designs|selectattr('id', 'equalto', c.template_id)|first).name }}” with this campaign's subject. <a href="{{ url_for('template', item_id=c.template_id) }}">Edit the design</a>.</p></div>
+        <div class="seg" role="group" aria-label="Preview width"><button type="button" aria-pressed="true" data-preview="desktop">{{ icon('desktop') }} Desktop</button><button type="button" aria-pressed="false" data-preview="phone">{{ icon('phone') }} Phone</button></div></header>
+      <div class="preview" style="margin-top:14px" data-preview-frame><iframe title="Email preview" sandbox srcdoc="{{ preview }}"></iframe></div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="editor-side" aria-label="Checks and sending">
+    {% if draft %}
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>In the inbox</h2></div></header>
+      <div class="sheet-body">{{ em.inbox(draft, load_sender()) }}</div>
+    </section>
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Checks</h2><p class="sheet-sub">Subject, links, products, and the sender and unsubscribe footer.</p></div></header>
+      <div class="sheet-body">{{ em.issues_list(issues) }}</div>
+    </section>
+    {% if not locked %}
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Send a test</h2></div></header>
+      <div class="sheet-body">{% if state.ready %}{{ em.test_form(url_for('campaign', item_id=c.id), inboxes) }}{% else %}<p class="empty-note">Resend isn't connected, so tests can't go out.</p>{% endif %}</div>
+    </section>
+    {{ em.gate(gate, url_for('campaign', item_id=c.id), 'Approve and send', 'send', 'sending this campaign to the chosen segment') }}
+    {% endif %}
+    {% elif not is_new %}
+    <div class="notice notice-warn">{{ icon('alert') }}<b>No design chosen</b><p>Pick an email design and save to see the preview and checks.</p></div>
+    {% endif %}
+  </aside>
+</div>
+{% if not is_new and not locked %}
+<form method="post" action="{{ url_for('campaign', item_id=c.id) }}" class="btn-row" data-confirm="Delete this local draft? Anything already saved in Resend stays there.">
+  {{ em.csrf() }}<button class="btn btn-danger btn-s" type="submit" name="action" value="delete">{{ icon('trash') }} Delete local draft</button>
+</form>
+{% endif %}
+{% endblock %}

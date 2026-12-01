@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band" aria-label="Search performance">
+  {{ ui.tile('seo.clicks', highlight=true) }}{{ ui.tile('seo.impressions') }}{{ ui.tile('seo.ctr') }}{{ ui.tile('seo.avg_position') }}
+</section>
+{{ ui.card('seo.top_queries', table_only=true) }}
+
+<div class="section-head"><h2>Indexing</h2><p>Can Google find and store the pages?</p></div>
+<section class="band">
+  {{ ui.tile('seo.indexed_pages') }}{{ ui.tile('seo.discovered_not_indexed') }}{{ ui.tile('seo.sitemap_urls') }}
+  {{ ui.tile('seo.homepage_crawlable_words', target='Healthy pages show hundreds of words without JavaScript.') }}
+</section>
+
+<div class="section-head"><h2>On-page work</h2><p>Product pages before the September rewrite, and in the latest capture</p></div>
+<div class="thirds">
+  {{ ui.before_after('seo.description_words_before', 'seo.description_words_after', 'Product description length', 'words') }}
+  {{ ui.before_after('seo.meta_chars_before', 'seo.meta_chars_after', 'Meta description length', 'characters', target='Target: 150 to 160 characters.') }}
+  {% set m = metric(p, 'seo.product_schema_coverage') %}
+  <section class="sheet" id="seo.product_schema_coverage">
+    <header class="sheet-head"><div><h2>Product schema {{ ui.info('seo.product_schema_coverage') }}</h2>
+      <p class="sheet-sub">{{ glossary['seo.product_schema_coverage'].definition }}</p></div></header>
+    {% if m.status == 'available' %}
+    <div class="sheet-body ba">
+      <p class="ba-value">{{ m.value.have }} <span class="ba-unit">of {{ m.value.total }} pages</span></p>
+      {{ charts.meter(m.value.have, m.value.total) }}
+      <div class="prov-row">{{ ui.chip(m) }}</div>
+    </div>
+    {% else %}{{ ui.unavailable(m) }}{% endif %}
+  </section>
+</div>
+
+<section class="sheet" id="timeline">
+  <header class="sheet-head"><div><h2>Timeline</h2><p class="sheet-sub">Shipped SEO work. Rankings take weeks to respond, so read results against these dates.</p></div></header>
+  <div class="sheet-body">{{ ui.milestones(p.seo.milestones) }}</div>
+</section>
+{% endblock %}

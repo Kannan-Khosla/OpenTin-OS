@@ -1,0 +1,43 @@
+# Dependencies, generated builds and local tooling
+node_modules/
+dist/
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.codebase-memory/
+graphify-out/
+test-results/
+playwright-report/
+.DS_Store
+
+# Credentials and local business data
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+*.db-*
+*.otmb
+*.log
+.local-data/
+data/
+backups/
+uploads/
+exports/
+imports/
+LOCAL_ACCESS.txt
+LOCAL_TEST_LOGIN.txt
+
+# The bridge ZIP contains only the same PHP/README sources in wordpress/.
+artifacts/
+!minute-book/artifacts/
+minute-book/artifacts/*
+!minute-book/artifacts/opentin-minute-book-bridge.zip

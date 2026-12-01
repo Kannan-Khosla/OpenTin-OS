@@ -1,0 +1,106 @@
+{
+  "name": "Lead-gen starter (qualification wizard -> fit call)",
+  "version": 1,
+  "_note": "For a B2B site whose goal is a booked call. Placeholder copy; regulated industries need every word approved (Richard + client). The wizard posts form.submitted (form=wizard) to /webhooks/form; the scheduler posts booking.created to /webhooks/event.",
+  "settings": {
+    "business_name": "[REPLACE] Company name",
+    "mailing_address": "[REPLACE] Street, City, Province, Postal code",
+    "website": "[REPLACE] https://company.example",
+    "contact_email": "[REPLACE] hello@company.example",
+    "from_email": "[REPLACE] Company name <hello@company.example>",
+    "reply_to": null,
+    "team_email": "[REPLACE] sales@company.example",
+    "booking_url": "[REPLACE] https://company.example/booking",
+    "base_url": "http://127.0.0.1:8765",
+    "footer_reason": "You're getting this because you asked us to review your options.",
+    "pipelines": {"leads": ["New lead", "Call booked", "Application", "Won", "Not a fit"]},
+    "consent_rules": {"purchase_days": 730, "inquiry_days": 183, "inquiry_forms": ["wizard"], "woo_optin_meta_key": null}
+  },
+  "templates": {
+    "lead_alert": {
+      "kind": "internal",
+      "subject": "New lead: {{first_name}} {{last_name}} (score {{fields.score|0}})",
+      "html": "<p>{{first_name}} {{last_name}} ({{email}}, {{phone}}) finished the wizard.</p><p>Answers: {{event.data.answers}}</p><p>Source: {{fields.first_utm_source|direct}} / {{fields.first_utm_campaign|none}}; landing page {{fields.first_landing_path|unknown}}</p>"
+    },
+    "hot_lead_alert": {
+      "kind": "internal",
+      "subject": "Hot lead: {{email}} (score {{fields.score}})",
+      "html": "<p>{{first_name}} {{last_name}} ({{email}}) now has a lead score of {{fields.score}}. Call them first.</p>"
+    },
+    "lead_ack": {
+      "kind": "transactional",
+      "subject": "Next step: book your call",
+      "html": "<p>Hi {{first_name|there}},</p><p>Thanks, we have your details. The next step is a short call. <a href=\"{{business.booking_url}}\">Pick a time that suits you</a>.</p>"
+    },
+    "book_nudge": {
+      "kind": "marketing",
+      "subject": "Still want to talk it through?",
+      "html": "<p>Hi {{first_name|there}},</p><p>You started a review with {{business.name}} but haven't booked a call yet. <a href=\"{{business.booking_url}}\">Here's the calendar</a> if you'd still like to.</p>"
+    },
+    "call_confirmed": {
+      "kind": "transactional",
+      "subject": "Your call is booked",
+      "html": "<p>Hi {{first_name|there}},</p><p>Your call is booked for {{event.data.start_label}}. We'll send a reminder shortly before.</p>"
+    },
+    "call_reminder": {
+      "kind": "transactional",
+      "subject": "Your call starts in 2 hours",
+      "html": "<p>Hi {{first_name|there}},</p><p>Reminder: your call with {{business.name}} is at {{event.data.start_label}}.</p>"
+    }
+  },
+  "segments": {
+    "hot_leads": {"name": "Lead score 30+", "rules": {"field": "fields.score", "gte": 30}},
+    "unbooked_leads": {"name": "Leads without a call", "rules": {"all": [{"has_tag": "lead"}, {"not": {"has_tag": "call_booked"}}]}}
+  },
+  "automations": [
+    {
+      "key": "new_lead",
+      "name": "New lead: pipeline, score, alert, next-step email",
+      "trigger": {"event": "form.submitted", "where": {"field": "data.form", "equals": "wizard"}},
+      "reentry": "always",
+      "steps": [
+        {"action": "add_tag", "tag": "lead"},
+        {"action": "set_stage", "pipeline": "leads", "stage": "New lead"},
+        {"action": "add_score", "points": 10},
+        {"action": "notify_team", "template": "lead_alert"},
+        {"action": "send_email", "template": "lead_ack"}
+      ]
+    },
+    {
+      "key": "booking_nudge",
+      "name": "Nudge 2 days later if no call booked",
+      "trigger": {"event": "form.submitted", "where": {"field": "data.form", "equals": "wizard"}},
+      "reentry": {"after_days": 30},
+      "steps": [
+        {"action": "wait", "days": 2},
+        {"action": "exit_if", "condition": {"any": [{"event_since_enrollment": "booking.created"}, {"has_tag": "call_booked"}]}},
+        {"action": "send_email", "template": "book_nudge"}
+      ]
+    },
+    {
+      "key": "call_booked",
+      "name": "Call booked: stage, score, confirm, remind 2 h before",
+      "trigger": {"event": "booking.created"},
+      "reentry": "always",
+      "steps": [
+        {"action": "add_tag", "tag": "call_booked"},
+        {"action": "set_stage", "pipeline": "leads", "stage": "Call booked"},
+        {"action": "add_score", "points": 20},
+        {"action": "send_email", "template": "call_confirmed"},
+        {"action": "wait_until", "field": "event.data.start_at", "offset_hours": -2},
+        {"action": "exit_if", "condition": {"event_since_enrollment": "booking.cancelled"}},
+        {"action": "send_email", "template": "call_reminder"}
+      ]
+    },
+    {
+      "key": "hot_lead",
+      "name": "Hot lead alert (score 30+)",
+      "trigger": {"segment": "hot_leads"},
+      "reentry": "never",
+      "steps": [
+        {"action": "add_tag", "tag": "hot"},
+        {"action": "notify_team", "template": "hot_lead_alert"}
+      ]
+    }
+  ]
+}

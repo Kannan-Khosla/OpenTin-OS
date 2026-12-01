@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block head_tools %}
+<div class="ph-tools"><div class="ph-row">
+  <a class="btn" href="{{ url_for('automations') }}#recipes">{{ icon('flow') }} New automation</a>
+  <a class="btn btn-primary" href="{{ url_for('campaign_new') }}">{{ icon('plus') }} New campaign</a>
+</div></div>
+{% endblock %}
+{% block content %}
+{% if present %}<section class="band" aria-label="Email at a glance">
+  {% if present %}
+  <article class="tile is-ink">
+    <header class="tile-head"><h3>Email designs</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ designs|length }}</p><p class="delta"><span>{{ delivered }} test{{ '' if delivered == 1 else 's' }} delivered</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('templates') }}">Open email designs</a></footer>
+  </article>
+  {% else %}
+  <article class="tile is-ink">
+    <header class="tile-head"><h3>Ready for a real send</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ ready|selectattr('ok')|list|length }} <span class="tile-of">of {{ ready|length }}</span></p></div>
+    <footer class="tile-foot"><span class="prov">Worked out live from Resend and the footer settings</span></footer>
+  </article>
+  {% endif %}
+  <article class="tile">
+    <header class="tile-head"><h3>Campaign drafts</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ campaigns|length }}</p>{% set planned = campaigns|selectattr('planned_date')|map(attribute='planned_date')|sort|list %}<p class="delta"><span>{% if planned %}Next planned for {{ short_date(planned[0]) }}{% else %}{{ campaigns|selectattr('broadcast_id')|list|length }} saved to Resend{% endif %}</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('campaigns') }}">Open campaigns</a></footer>
+  </article>
+  <article class="tile">
+    <header class="tile-head"><h3>Automations</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ flows|length }}</p><p class="delta"><span>{{ flows|selectattr('status', 'equalto', 'enabled')|list|length }} on · {{ flows|selectattr('status', 'equalto', 'synced')|list|length }} in Resend, off</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('automations') }}">Open automations</a></footer>
+  </article>
+  {% if stats or not present %}
+  <article class="tile{% if not stats %} is-unavailable{% endif %}">
+    <header class="tile-head"><h3>Subscribed contacts</h3></header>
+    <div class="tile-main">{% if stats %}<p class="tile-value">{{ stats.subscribed }}</p><p class="delta"><span>{{ stats.unsubscribed }} unsubscribed</span></p>
+      {% else %}<p class="tile-na">No figure yet</p><p class="na-summary">{{ stats_error or 'Resend not connected' }}</p>{% endif %}</div>
+    <footer class="tile-foot"><span class="prov"><span class="dot" style="background:var(--good)"></span>Observed · Resend</span></footer>
+  </article>
+  {% endif %}
+</section>
+
+
+{% endif %}
+<div class="split">
+  {% if present %}
+  {{ em.tests_panel(tests, tests_error) }}
+  {% else %}
+  <section class="sheet" id="readiness">
+    <header class="sheet-head"><div><h2>Before the first real send</h2>
+      <p class="sheet-sub">Drafts, checks and test sends work now. These are what a real send to customers still needs.</p></div></header>
+    <div class="sheet-body">
+      <ul class="checks">
+        {% for c in ready %}<li class="{{ 'c-pass' if c.ok else 'c-warn' }}">{{ icon('check-circle' if c.ok else 'alert') }}<b>{{ c.label }}</b><p class="c-fix">{{ c.detail }}</p></li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>Recent activity</h2><p class="sheet-sub">Newest first. No addresses are kept.</p></div></header>
+    {% if log %}
+    <ul class="log">{% for e in log %}<li><time>{{ fmt_stamp(e.at) }}</time><span><b>{{ log_words(e.event) }}</b></span></li>{% endfor %}</ul>
+    {% else %}<div class="sheet-body"><p class="empty-note">Nothing yet. Every draft, sync, test and send is listed here.</p></div>{% endif %}
+    <div class="sheet-foot"><span></span><a href="{{ url_for('activity') }}">All activity {{ icon('chevron-right', 'ico-s') }}</a></div>
+  </section>
+</div>
+
+{% if not present %}<section class="band" aria-label="Email at a glance">
+  {% if present %}
+  <article class="tile is-ink">
+    <header class="tile-head"><h3>Email designs</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ designs|length }}</p><p class="delta"><span>{{ delivered }} test{{ '' if delivered == 1 else 's' }} delivered</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('templates') }}">Open email designs</a></footer>
+  </article>
+  {% else %}
+  <article class="tile is-ink">
+    <header class="tile-head"><h3>Ready for a real send</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ ready|selectattr('ok')|list|length }} <span class="tile-of">of {{ ready|length }}</span></p></div>
+    <footer class="tile-foot"><span class="prov">Worked out live from Resend and the footer settings</span></footer>
+  </article>
+  {% endif %}
+  <article class="tile">
+    <header class="tile-head"><h3>Campaign drafts</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ campaigns|length }}</p>{% set planned = campaigns|selectattr('planned_date')|map(attribute='planned_date')|sort|list %}<p class="delta"><span>{% if planned %}Next planned for {{ short_date(planned[0]) }}{% else %}{{ campaigns|selectattr('broadcast_id')|list|length }} saved to Resend{% endif %}</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('campaigns') }}">Open campaigns</a></footer>
+  </article>
+  <article class="tile">
+    <header class="tile-head"><h3>Automations</h3></header>
+    <div class="tile-main"><p class="tile-value">{{ flows|length }}</p><p class="delta"><span>{{ flows|selectattr('status', 'equalto', 'enabled')|list|length }} on · {{ flows|selectattr('status', 'equalto', 'synced')|list|length }} in Resend, off</span></p></div>
+    <footer class="tile-foot"><a class="prov" href="{{ url_for('automations') }}">Open automations</a></footer>
+  </article>
+  {% if stats or not present %}
+  <article class="tile{% if not stats %} is-unavailable{% endif %}">
+    <header class="tile-head"><h3>Subscribed contacts</h3></header>
+    <div class="tile-main">{% if stats %}<p class="tile-value">{{ stats.subscribed }}</p><p class="delta"><span>{{ stats.unsubscribed }} unsubscribed</span></p>
+      {% else %}<p class="tile-na">No figure yet</p><p class="na-summary">{{ stats_error or 'Resend not connected' }}</p>{% endif %}</div>
+    <footer class="tile-foot"><span class="prov"><span class="dot" style="background:var(--good)"></span>Observed · Resend</span></footer>
+  </article>
+  {% endif %}
+</section>
+
+
+{% endif %}
+{% if present %}{% else %}
+{% if state.domain %}
+<section class="sheet" id="dns">
+  <header class="sheet-head"><div><h2>Sending domain: {{ state.domain.name }}</h2>
+    <p class="sheet-sub">{% if state.domain.status == 'verified' %}Verified. Emails go out as {{ sender.from_email }}.{% else %}Resend shows “{{ state.domain.status }}”. These records go in opentin.ca's DNS at SiteGround (Site Tools, Domain, DNS Zone Editor); then use Check DNS.{% endif %}</p></div>
+    {% if state.domain.status == 'verified' %}{{ ui.badge('Verified', 'good', 'check') }}{% else %}{{ ui.badge('Not verified', 'warn', 'alert') }}{% endif %}</header>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Type</th><th scope="col">Name (host)</th><th scope="col">Value</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for r in state.domain.records %}<tr>
+      <th scope="row">{{ r.type }}{% if r.priority %} <span class="cell-sub">priority {{ r.priority }}</span>{% endif %}</th>
+      <td><code class="dns">{{ r.name }}</code></td>
+      <td><code class="dns">{{ r.value }}</code> <button class="btn btn-quiet btn-s" type="button" data-copy="{{ r.value }}">{{ icon('copy') }} Copy</button></td>
+      <td>{{ ui.badge((r.status or 'unknown')|replace('_', ' ')|capitalize, 'good' if r.status == 'verified' else 'warn') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="sheet-foot">
+    <span class="muted">Click tracking is {{ 'on' if state.domain.click_tracking else 'off' }}; email results use UTM-tagged visits in GA4 instead.</span>
+    <form method="post" action="{{ url_for('domain_check') }}">{{ em.csrf() }}<button class="btn" type="submit">{{ icon('refresh') }} Check DNS now</button></form>
+  </div>
+</section>
+{% elif state.error %}
+<div class="notice notice-warn">{{ icon('alert') }}<b>Resend didn't answer</b><p>{{ state.error }}</p></div>
+{% endif %}
+
+<section class="sheet" id="sender">
+  <header class="sheet-head"><div><h2>Sender and footer</h2>
+    <p class="sheet-sub">Every email ends with who sent it, OpenTin's postal address and an unsubscribe link, as Canada's anti-spam law (CASL) requires. Those lines can't be removed from a design; set them here.</p></div></header>
+  <form method="post" action="{{ url_for('sender_save') }}" class="sheet-body">
+    {{ em.csrf() }}
+    <div class="form-grid">
+      <label class="field"><span>From name</span><input type="text" name="from_name" value="{{ sender.from_name }}" maxlength="60"></label>
+      <label class="field"><span>From address <small>must end with @{{ config_domain }}</small></span><input type="email" name="from_email" value="{{ sender.from_email }}"></label>
+      <label class="field"><span>Reply-to</span><input type="email" name="reply_to" value="{{ sender.reply_to }}"></label>
+      <label class="field"><span>Legal name</span><input type="text" name="legal_name" value="{{ sender.legal_name }}" maxlength="80"></label>
+      <label class="field span-2{% if not sender.mailing_address %} is-error{% endif %}"><span>Postal address <small>Canada's anti-spam law (CASL) requires it in every commercial email</small></span>
+        <textarea name="mailing_address" rows="2" placeholder="Street, city, province, postal code">{{ sender.mailing_address }}</textarea>
+        {% if not sender.mailing_address %}<span class="field-error">Missing: real sends stay blocked until it's filled in.</span>{% endif %}</label>
+      <label class="field span-2"><span>City line <small>used in tests and previews until the full address is set</small></span><input type="text" name="city_line" value="{{ sender.city_line }}"></label>
+    </div>
+    <div class="btn-row is-end" style="margin-top:14px"><button class="btn btn-primary" type="submit">{{ icon('check') }} Save sender and footer</button></div>
+  </form>
+</section>
+{% endif %}
+{% if not present %}{{ em.tests_panel(tests, tests_error) }}{% endif %}
+{% endblock %}

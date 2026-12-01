@@ -1,0 +1,155 @@
+{
+  "name": "E-commerce starter (WooCommerce store)",
+  "version": 1,
+  "_note": "Placeholder copy and business details. Replace every [REPLACE] value per client; all email wording needs client + Richard approval before anything goes live.",
+  "settings": {
+    "business_name": "[REPLACE] Store legal/trading name",
+    "mailing_address": "[REPLACE] Street, City, Province, Postal code",
+    "website": "[REPLACE] https://store.example",
+    "contact_email": "[REPLACE] hello@store.example",
+    "from_email": "[REPLACE] Store name <hello@store.example>",
+    "reply_to": null,
+    "team_email": "[REPLACE] team@store.example",
+    "base_url": "http://127.0.0.1:8765",
+    "footer_reason": "You're getting this because you bought from us or joined our email list.",
+    "pipelines": {},
+    "consent_rules": {
+      "purchase_days": 730,
+      "inquiry_days": 183,
+      "inquiry_forms": ["contact"],
+      "woo_optin_meta_key": null
+    }
+  },
+  "templates": {
+    "welcome_1": {
+      "kind": "marketing",
+      "subject": "Welcome to {{business.name}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>Thanks for joining the {{business.name}} email list. We'll send new arrivals and store news, and we'll keep it occasional.</p><p><a href=\"{{business.website}}\">Visit the store</a></p>"
+    },
+    "welcome_2": {
+      "kind": "marketing",
+      "subject": "A few things people ask us, {{first_name|there}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>Quick answers to what new customers ask most: how shipping works, how to reach us, and where to find what's new. Just reply to this email if you have a question.</p><p><a href=\"{{business.website}}\">Browse the store</a></p>"
+    },
+    "review_request": {
+      "kind": "marketing",
+      "subject": "How did order #{{event.data.number}} go?",
+      "html": "<p>Hi {{first_name|there}},</p><p>Your order #{{event.data.number}} should have arrived by now. If you have a minute, we'd love to hear how it went. Just reply to this email.</p>"
+    },
+    "winback": {
+      "kind": "marketing",
+      "subject": "It's been a while, {{first_name|there}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>It's been a few months since your last order with {{business.name}}. Here's what's new in the store.</p><p><a href=\"{{business.website}}\">See what's new</a></p>"
+    },
+    "vip_alert": {
+      "kind": "internal",
+      "subject": "VIP customer: {{email}}",
+      "html": "<p>{{first_name}} {{last_name}} ({{email}}) has now spent ${{fields.total_spent}} across {{fields.order_count}} orders.</p>"
+    },
+    "cart_reminder_first": {
+      "kind": "marketing",
+      "subject": "You left something in your cart, {{first_name|there}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>You left {{event.data.items_summary}} in your cart at {{business.name}}. If you'd still like it, you can pick up where you left off.</p><p><a href=\"{{event.data.checkout_url}}\">Go to checkout</a></p><p>Questions about an order? Just reply to this email.</p>"
+    },
+    "cart_reminder_returning": {
+      "kind": "marketing",
+      "subject": "Still thinking it over, {{first_name|there}}?",
+      "html": "<p>Hi {{first_name|there}},</p><p>Thanks for shopping with {{business.name}} again. You left {{event.data.items_summary}} in your cart.</p><p><a href=\"{{event.data.checkout_url}}\">Finish your order</a></p>"
+    },
+    "cart_reminder_final": {
+      "kind": "marketing",
+      "subject": "Your cart at {{business.name}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>One last reminder: {{event.data.items_summary}} is still in your cart. We won't email you about this cart again.</p><p><a href=\"{{event.data.checkout_url}}\">Go to checkout</a></p>"
+    }
+  },
+  "segments": {
+    "customers": {"name": "Customers", "rules": {"has_tag": "customer"}},
+    "newsletter": {"name": "Newsletter subscribers", "rules": {"has_tag": "newsletter"}},
+    "marketable": {"name": "Can get marketing email", "rules": {"field": "marketable", "equals": true}},
+    "lapsed_90": {
+      "name": "Customers with no order in 90 days",
+      "rules": {"all": [{"has_tag": "customer"}, {"field": "fields.last_order_at", "older_than_days": 90}]}
+    },
+    "vip": {"name": "Spent $500 or more", "rules": {"field": "fields.total_spent", "gte": 500}}
+  },
+  "automations": [
+    {
+      "key": "welcome_series",
+      "name": "Welcome series (newsletter sign-up)",
+      "trigger": {"event": "form.submitted", "where": {"field": "data.form", "equals": "newsletter"}},
+      "reentry": "never",
+      "steps": [
+        {"action": "add_tag", "tag": "newsletter"},
+        {"action": "send_email", "template": "welcome_1"},
+        {"action": "wait", "days": 3},
+        {"action": "exit_if", "condition": {"has_tag": "customer"}},
+        {"action": "send_email", "template": "welcome_2"}
+      ]
+    },
+    {
+      "key": "post_purchase_review",
+      "name": "Review request 7 days after an order is completed",
+      "trigger": {"event": "order.completed"},
+      "reentry": {"after_days": 30},
+      "steps": [
+        {"action": "wait", "days": 7},
+        {"action": "exit_if", "condition": {"event_since_enrollment": "order.refunded"}},
+        {"action": "send_email", "template": "review_request"}
+      ]
+    },
+    {
+      "key": "winback_90",
+      "name": "Win-back after 90 days without an order",
+      "trigger": {"segment": "lapsed_90"},
+      "reentry": {"after_days": 180},
+      "steps": [
+        {"action": "add_tag", "tag": "lapsed"},
+        {"action": "send_email", "template": "winback"},
+        {"action": "wait", "days": 14},
+        {"action": "exit_if", "condition": {"event_since_enrollment": "order.paid"}},
+        {"action": "add_tag", "tag": "winback_no_response"}
+      ]
+    },
+    {
+      "key": "returning_customer",
+      "name": "Clear the lapsed tag when someone orders again",
+      "trigger": {"event": "order.paid"},
+      "reentry": "always",
+      "steps": [
+        {"action": "remove_tag", "tag": "lapsed"},
+        {"action": "remove_tag", "tag": "winback_no_response"}
+      ]
+    },
+    {
+      "key": "vip_flag",
+      "name": "Flag VIP customers and tell the team",
+      "trigger": {"segment": "vip"},
+      "reentry": "never",
+      "steps": [
+        {"action": "add_tag", "tag": "vip"},
+        {"action": "notify_team", "template": "vip_alert"}
+      ]
+    },
+    {
+      "key": "abandoned_cart",
+      "name": "Abandoned cart reminders",
+      "_note": "A cart is not consent (CASL): these are marketing emails, so the consent check at send time skips anyone without express or unexpired implied consent. cart.updated comes from integrations/woocommerce-cart-events.php via /webhooks/event.",
+      "trigger": {"event": "cart.updated", "where": {"field": "data.item_count", "gt": 0}},
+      "reentry": {"after_days": 1},
+      "steps": [
+        {"action": "wait", "hours": 1},
+        {"action": "exit_if", "condition": {"any": [{"event_since_enrollment": "order.paid"},
+                                                    {"event_since_enrollment": "order.completed"},
+                                                    {"event_since_enrollment": "cart.emptied"}]}},
+        {"action": "if_else", "condition": {"has_tag": "customer"},
+         "then": [{"action": "send_email", "template": "cart_reminder_returning"}],
+         "else": [{"action": "send_email", "template": "cart_reminder_first"}]},
+        {"action": "wait", "hours": 23},
+        {"action": "exit_if", "condition": {"any": [{"event_since_enrollment": "order.paid"},
+                                                    {"event_since_enrollment": "order.completed"},
+                                                    {"event_since_enrollment": "cart.emptied"}]}},
+        {"action": "send_email", "template": "cart_reminder_final"}
+      ]
+    }
+  ]
+}

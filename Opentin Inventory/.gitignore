@@ -1,0 +1,25 @@
+# Frontend
+frontend/node_modules/
+frontend/**/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+outputs/
+.DS_Store
+Untitled.mov
+tmp/
+docs/ui-reference/zenventory_images/
+docs/CSV_templates_with_data/
+
+# Local agent tooling (not part of the deployable product)
+.claude/
+.codex/
+
+# Python backend
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/.venv/
+backend/.pytest_cache/
+backend/**/__pycache__/
+backend/*.db

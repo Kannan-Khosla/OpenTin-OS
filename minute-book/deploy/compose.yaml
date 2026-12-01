@@ -1,0 +1,55 @@
+name: opentin-minute-book
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      MINUTE_BOOK_PUBLIC_ORIGIN: ${MINUTE_BOOK_PUBLIC_ORIGIN:?Set the exact https origin}
+      MINUTE_BOOK_HOST: 0.0.0.0
+      MINUTE_BOOK_DATA_DIR: /data
+      MINUTE_BOOK_SETUP_TOKEN: ${MINUTE_BOOK_SETUP_TOKEN:-}
+      MINUTE_BOOK_SETTINGS_KEY: ${MINUTE_BOOK_SETTINGS_KEY:-}
+      MINUTE_BOOK_ACCOUNTING_CONNECTIONS: ${MINUTE_BOOK_ACCOUNTING_CONNECTIONS:-disabled}
+      MINUTE_BOOK_QBO_ENVIRONMENT: ${MINUTE_BOOK_QBO_ENVIRONMENT:-sandbox}
+      MINUTE_BOOK_QBO_CLIENT_ID: ${MINUTE_BOOK_QBO_CLIENT_ID:-}
+      MINUTE_BOOK_QBO_CLIENT_SECRET: ${MINUTE_BOOK_QBO_CLIENT_SECRET:-}
+      MINUTE_BOOK_PORT: "4318"
+    expose:
+      - "4318"
+    volumes:
+      - minute_book_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=192m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1536m
+    stop_grace_period: 30s
+  caddy:
+    image: caddy:2.11.7-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      MINUTE_BOOK_DOMAIN: ${MINUTE_BOOK_DOMAIN:?Set the same hostname as the public origin}
+      ACME_EMAIL: ${ACME_EMAIL:?Set a certificate contact email}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  minute_book_data:
+  caddy_data:
+  caddy_config:

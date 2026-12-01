@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<div class="halves">
+  {{ ui.card('geography.sessions_by_region') }}
+  {{ ui.card('geography.orders_by_province') }}
+</div>
+{% endblock %}

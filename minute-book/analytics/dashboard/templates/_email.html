@@ -1,0 +1,103 @@
+{# Email workspace building blocks. Import with: {% import "_email.html" as em with context %} #}
+{% import "_ui.html" as ui with context %}
+
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro issues_list(issues, clean_text='Checks pass. Nothing blocks this email.') %}
+{% set blocks = issues|selectattr('level', 'equalto', 'block')|list %}
+{% set warns = issues|selectattr('level', 'equalto', 'warn')|list %}
+<div class="check-sum">
+  {% if blocks %}<span class="badge badge-bad">{{ icon('alert') }}{{ blocks|length }} to fix</span>{% endif %}
+  {% if warns %}<span class="badge badge-warn">{{ icon('alert') }}{{ warns|length }} to look at</span>{% endif %}
+  {% if not blocks and not warns %}<span class="badge badge-good">{{ icon('check') }}Checks pass</span>{% endif %}
+</div>
+<ul class="checks" style="margin-top:12px">
+  {% for i in issues %}
+  <li class="c-{{ i.level }}">{{ icon('x' if i.level == 'block' else 'alert') }}<b>{{ i.message }}</b><p class="c-fix">{{ i.fix }}</p></li>
+  {% else %}
+  <li class="c-pass">{{ icon('check-circle') }}<b>{{ clean_text }}</b><p class="c-fix">Subject, links, products, sender and footer were all checked.</p></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro inbox(draft, sender) %}
+<div class="inbox" aria-label="How it looks in an inbox">
+  <div class="inbox-row">
+    <span class="inbox-av" aria-hidden="true">O</span>
+    <span class="inbox-from">{{ sender.from_name }}</span><span class="inbox-time">9:00</span>
+    <span class="inbox-subj">{{ draft.subject or 'No subject yet' }}</span>
+    <span class="inbox-pre">{{ draft.preheader or 'No preview text yet: inboxes will show the first line of the email.' }}</span>
+  </div>
+  <div class="inbox-row inbox-ghost" aria-hidden="true">
+    <span class="inbox-av"></span><span class="ghost-line" style="width:40%"></span><span></span>
+    <span class="ghost-line" style="width:70%;grid-column:2 / -1"></span><span class="ghost-line" style="width:85%;grid-column:2 / -1"></span>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro test_form(action_url, inboxes, extra='') %}
+<form method="post" action="{{ action_url }}" class="btn-row">
+  {{ csrf() }}{{ extra }}
+  <label class="visually-hidden" for="inbox">Test inbox</label>
+  <div class="field" style="flex:1;min-width:180px"><select id="inbox" name="inbox">
+    {% for k, addr in inboxes.items() %}<option value="{{ k }}">{{ addr }}</option>{% endfor %}
+  </select></div>
+  <button class="btn" type="submit" name="action" value="test">{{ icon('send') }} Send test</button>
+</form>
+<p class="hint" style="margin-top:8px">Goes only to Resend's test inbox: no real person receives it. "bounced" and "complained" show what those events look like.</p>
+{% endmacro %}
+
+{% macro gate(checks, action_url, title, verb, what, form_fields='') %}
+{% set all_ok = checks|selectattr('ok')|list|length == checks|length %}
+<section class="gate" id="gate" aria-labelledby="gate-title">
+  <div class="gate-head">{{ icon('lock') }}<h2 id="gate-title">{{ title }}</h2></div>
+  <div class="gate-body">
+    <ol class="gate-steps">
+      {% for c in checks %}<li class="{{ 'is-done' if c.ok else 'is-blocked' }}"><span><b>{{ c.label }}</b><br><span class="hint">{{ c.detail }}</span></span></li>{% endfor %}
+    </ol>
+    <form method="post" action="{{ action_url }}" class="gate-form" data-gate>
+      {{ csrf() }}{{ form_fields }}
+      <label class="check"><input type="checkbox" name="approve" value="yes"{% if not all_ok %} disabled{% endif %} data-gate-approve>
+        <span>I, the OpenTin owner, approve {{ what }}.</span></label>
+      <div class="field" style="margin-top:10px">
+        <label for="confirm">Type SEND to confirm</label>
+        <input id="confirm" class="gate-word" type="text" name="confirm" autocomplete="off" spellcheck="false" maxlength="8"{% if not all_ok %} disabled{% endif %} data-gate-word placeholder="SEND">
+      </div>
+      <button class="btn arm" type="submit" name="action" value="{{ verb }}" style="margin-top:12px"{% if not all_ok %} disabled{% endif %} data-gate-button><span>{{ icon('send') }} {{ title }}</span></button>
+    </form>
+    <p class="gate-lock">{{ icon('shield') }}<span>{% if all_ok %}The server checks every item again when you press the button.{% else %}Locked until every item above is green.{% endif %}</span></p>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro mini_flow(steps) %}
+<span class="mini-flow" aria-hidden="true">
+  {% for s in steps %}{% if not loop.first %}<i></i>{% endif %}<span class="k-{{ s.type }}">{{ icon(step_icons.get(s.type, 'info')) }}</span>{% endfor %}
+</span>
+{% endmacro %}
+
+{% macro status_badge(status) -%}
+{% set tones = {'draft': '', 'synced': 'accent', 'enabled': 'good', 'sent': 'good', 'scheduled': 'accent', 'in_resend': 'accent'} %}
+{% set names = {'draft': 'Draft', 'synced': 'In Resend, off', 'enabled': 'On', 'sent': 'Sent', 'scheduled': 'Scheduled', 'in_resend': 'In Resend'} %}
+<span class="badge{% if tones.get(status) %} badge-{{ tones[status] }}{% endif %}">{{ names.get(status, status|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro tests_panel(tests, error, limit=6) %}
+<section class="sheet" id="test-emails">
+  <header class="sheet-head"><div><h2>Test emails</h2><p class="sheet-sub">Real sends to Resend's test inbox, read back live from Resend. No customer gets these.</p></div>
+    {% set ok = tests|selectattr('event', 'equalto', 'delivered')|list|length %}{% if tests %}{{ ui.badge(ok ~ ' of ' ~ tests|length ~ ' delivered', 'good' if ok == tests|length else '', 'check') }}{% endif %}</header>
+  {% if tests %}
+  <ul class="rows" style="margin-top:12px">
+    {% for x in tests[:limit] %}
+    <li class="row"><span class="row-title">{{ x.subject }}</span>
+      <span class="row-side">{{ ui.badge(x.event|capitalize, 'good' if x.event == 'delivered' else ('bad' if x.event in ('bounced', 'complained') else 'accent')) }}</span>
+      <span class="row-meta"><span>{{ icon('inbox') }}{{ x.inbox }}@resend.dev</span><span>{{ icon('clock') }}{{ x.at }}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% elif error %}
+  <div class="sheet-body"><p class="empty-note">Resend didn't answer just now. Refresh in a moment.</p></div>
+  {% else %}
+  <div class="empty">{{ icon('send') }}<h3>No test emails yet</h3><p>Open any email design and use Send a test. It lands in Resend's test inbox and shows here with its delivery status.</p></div>
+  {% endif %}
+</section>
+{% endmacro %}

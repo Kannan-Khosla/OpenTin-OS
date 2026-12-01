@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="sheet">
+  {% if entries %}
+  <ul class="log">
+    {% for e in entries %}
+    <li><time datetime="{{ e.at }}">{{ fmt_stamp(e.at) }}</time>
+      <span><b>{{ log_words(e.event) }}</b>
+        <span class="cell-sub">{% for k, v in e.items() if k not in ('at', 'event', 'redacted') %}{{ k|replace('_', ' ') }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}{% if e.redacted %} · {{ e.redacted|length }} address field{{ '' if e.redacted|length == 1 else 's' }} left out{% endif %}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">{{ icon('activity') }}<h3>Nothing has happened yet</h3><p>Creating drafts, saving to Resend, test sends, approvals and refusals are all recorded here, without email addresses.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

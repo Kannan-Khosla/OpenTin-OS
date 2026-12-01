@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"{% if os_context %} data-theme="dark"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ title }} · {{ 'Analytics · OpenTin OS' if os_context else 'OpenTin Workspace' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  {% if os_context %}<meta name="theme-color" content="#050a13"><link rel="stylesheet" href="{{ url_for('static', filename='os-chrome.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='os-shell.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='pathworks-theme.css') }}">{% endif %}
+</head>
+<body class="{{ 'is-present' if present else 'is-setup' }}{% if os_context %} opentin-os os-analytics{% endif %}"{% if os_context %} data-os-analytics data-can-manage="{{ 'true' if can_manage else 'false' }}"{% endif %}>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="rail" id="analytics-sidebar">
+    <a class="brand" href="{{ href('overview') }}" aria-label="OpenTin Workspace, overview">
+      {% if os_context %}<img src="/opentin-logo.png" alt="" width="36" height="36">{% else %}<span class="brand-mark" aria-hidden="true"></span>{% endif %}
+      <span class="brand-text"><span class="brand-name">{{ 'OpenTin OS' if os_context else 'OpenTin' }}</span><span class="brand-sub">{{ 'Analytics' if os_context else 'Workspace' }}</span></span>
+    </a>
+    {% if os_context %}<button class="analytics-menu-close" type="button" aria-label="Close analytics navigation" data-analytics-close>{{ icon('x') }}</button>{% endif %}
+    <nav aria-label="Main">
+      {% for group, items in nav %}
+        {% if group %}<p class="rail-group">{{ group }}</p>{% if not loop.first %}<span class="rail-sep" aria-hidden="true"></span>{% endif %}{% endif %}
+        {% for item in items %}
+        <a class="rail-link{% if item.key == nav_key %} is-active{% endif %}" href="{{ item.href }}"{% if item.key == nav_key %} aria-current="page"{% endif %} title="{{ item.title }}">
+          {{ icon(item.icon) }}<span class="rail-label">{{ item.title }}</span>{% if item.count %}<span class="rail-count">{{ item.count }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    {% set live, total_sources = sources_reporting(p) %}
+    <a class="rail-status" href="{{ href('sources') }}" title="{{ live }} of {{ total_sources }} sources reporting">
+      <span class="dot{% if live == total_sources %} is-all{% endif %}" aria-hidden="true"></span>
+      <span class="rail-status-text"><strong>{% if os_context and not live %}Connections needed{% elif present %}Live data{% else %}{{ live }} of {{ total_sources }} sources reporting{% endif %}</strong>
+      <small>Checked {{ p.meta.generated_at.strftime('%H:%M') }} Mountain Time</small></span>
+    </a>
+    {% if os_context %}<div class="analytics-session"><span>{{ os_user.name }}</span><button type="button" data-os-logout>Sign out</button><p data-logout-error role="alert" hidden></p></div>{% endif %}
+  </aside>
+
+  <div class="frame">
+    <header class="topbar">
+      {% if os_context %}<button class="analytics-menu-toggle" type="button" aria-label="Open analytics navigation" aria-expanded="false" aria-controls="analytics-sidebar" data-analytics-menu>{{ icon('menu') }}</button><strong class="analytics-mobile-brand">OpenTin OS</strong>{% endif %}
+      {% if os_context %}<button class="analytics-search-toggle" type="button" aria-label="Search analytics" aria-controls="analytics-search-panel" aria-expanded="false" data-analytics-search>{{ icon('search') }}</button>{% endif %}
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{ href('overview') }}">OpenTin</a></li>
+          {% for label, link in crumbs %}<li>{% if link %}<a href="{{ link }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}</li>{% endfor %}
+          <li><span aria-current="page">{{ title }}</span></li>
+        </ol>
+      </nav>
+      <div class="topbar-tools">
+        <div class="quick" id="analytics-search-panel">
+          {{ icon('search') }}
+          <label class="visually-hidden" for="quick">Search pages, metrics and drafts</label>
+          <input id="quick" type="search" list="quick-list" placeholder="Search pages and metrics" autocomplete="off">
+          <kbd>Ctrl K</kbd>
+          <datalist id="quick-list">
+            {% for item in search_index() %}<option value="{{ item.label }} · {{ item.kind }}" data-href="{{ item.href }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        {% if not os_context or can_manage %}<details class="create">
+          <summary class="btn btn-primary">{{ icon('plus') }} Create {{ icon('chevron-down', 'ico ico-s ico-chev') }}</summary>
+          <div class="menu" role="menu">
+            <a role="menuitem" href="{{ url_for('campaign_new') }}">{{ icon('send') }}<strong>Campaign</strong><small>A one-off email to a segment</small></a>
+            <a role="menuitem" href="{{ url_for('automations') }}#recipes">{{ icon('flow') }}<strong>Automation</strong><small>Welcome, abandoned cart, post-purchase, win-back</small></a>
+            <a role="menuitem" href="{{ url_for('template_new') }}">{{ icon('template') }}<strong>Email design</strong><small>Blocks, products from the catalogue, checks</small></a>
+          </div>
+        </details>{% endif %}
+        <form method="post" action="{{ url_for('switch_view') }}" class="view-switch">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          <div class="seg seg-dark" role="group" aria-label="View">
+            <button type="submit" name="view" value="present" aria-pressed="{{ 'true' if present else 'false' }}" title="Only live data on screen, for demos">{{ icon('eye') }}<span class="vs-label">Presenting</span></button>
+            <button type="submit" name="view" value="setup" aria-pressed="{{ 'false' if present else 'true' }}" title="Every gap, with why and how to fix it">{{ icon('list') }}<span class="vs-label">Setup</span></button>
+          </div>
+        </form>
+        {% if not os_context %}<button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme">
+          <span class="t-light">{{ icon('moon') }}</span><span class="t-dark">{{ icon('sun') }}</span>
+        </button>{% endif %}
+      </div>
+    </header>
+
+    {% if os_context %}
+    <nav class="os-modules" aria-label="OpenTin OS workspaces">
+      <a class="os-module" href="/">{{ icon('book') }}<span>Minute Book</span></a>
+      {% if os_user.inventoryRead %}<a class="os-module" href="/inventory/">{{ icon('box') }}<span>Inventory</span></a>{% endif %}
+      {% if os_user.accounting %}<a class="os-module" href="/#accounting">{{ icon('book') }}<span>Accounting</span></a>{% endif %}
+      <span class="os-module is-current" aria-current="page">{{ icon('trend') }}<span>Analytics</span></span>
+      {% if os_user.crmRead %}<a class="os-module" href="/crm/">{{ icon('users') }}<span>CRM</span></a>{% endif %}
+    </nav>
+    {% endif %}
+    <div class="pagehead">
+      <div class="ph-text">
+        <h1>{{ heading or title }}</h1>
+        {% if summary %}<p class="ph-summary">{{ summary }}</p>{% endif %}
+      </div>
+      {% block head_tools %}
+      {% if show_range %}
+      <div class="ph-tools">
+        <div class="ph-row">
+          <div class="seg" role="group" aria-label="Reporting range">
+            {% for r in ranges %}<a href="{{ href(slug, days=r) }}"{% if r == days %} class="is-on" aria-current="true"{% endif %}>{{ r }} days</a>{% endfor %}
+          </div>
+          <a class="btn" href="{{ href(slug) }}" title="Refresh: live sources re-read every 10 minutes">{{ icon('refresh') }} Refresh</a>
+        </div>
+        <p class="window"><strong>{{ short_span(p.meta.window) }}</strong>{% if p.meta.compare_window %} vs {{ short_span(p.meta.compare_window) }}{% endif %}</p>
+      </div>
+      {% endif %}
+      {% endblock %}
+    </div>
+
+    <main id="main" class="content">
+      <h2 class="visually-hidden">{{ heading or title }}: figures and details</h2>
+      {% if os_context and not live and slug == 'overview' %}<section class="sheet analytics-connections" role="status"><div>{{ icon('plug') }}<h2>Your reporting workspace is ready</h2><p>Connect your reporting sources to see verified website, search and email figures. Missing data stays unavailable.</p><a class="btn" href="{{ href('sources') }}">View connections {{ icon('chevron-right') }}</a></div></section>{% endif %}
+      {% if os_context and nav_key in ['email','campaigns','automations','templates','audience'] %}<p class="analytics-draft-notice" role="status">{% if can_manage %}Drafts save in OpenTin.{% else %}Read-only access. An owner manages drafts.{% endif %} External publishing and email sending are disabled.</p>{% endif %}
+      {% for kind, text in get_flashed_messages(with_categories=true) %}
+      <div class="flash flash-{{ kind }}" role="status">{{ icon({'good': 'check-circle', 'bad': 'alert', 'warn': 'alert'}.get(kind, 'info')) }}<p>{{ text }}</p></div>
+      {% endfor %}
+      {% if present and has_data is defined and not has_data %}
+      <section class="sheet"><div class="empty">{{ icon('bag') }}<h3>Nothing to show here yet</h3><p>This page fills in by itself once the store takes real payments. Switch to Setup to see what it's waiting for.</p></div></section>
+      {% else %}{% block content %}{% endblock %}{% endif %}
+    </main>
+    <footer class="foot"><p>{% if os_context %}OpenTin OS · Analytics. Figures include their source and date. Email publishing and sending are disabled.{% else %}Reporting reads only. Email work saves as drafts; test sends go only to Resend's test inbox, and a real send or a live automation needs approval and the word SEND. Every number shows where it came from and when; a missing number says why instead of showing zero.{% endif %}</p></footer>
+  </div>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% if os_context %}<script src="{{ url_for('static', filename='os.js') }}"></script>{% endif %}
+</body>
+</html>

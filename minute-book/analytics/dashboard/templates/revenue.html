@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band">
+  {{ ui.tile('revenue.net_sales', highlight=true) }}{{ ui.tile('revenue.gross_sales') }}{{ ui.tile('revenue.refunds') }}{{ ui.tile('revenue.average_order_value') }}
+</section>
+<div class="halves">
+  {{ ui.card('revenue.revenue_trend') }}
+  {{ ui.card('revenue.revenue_by_channel') }}
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+dialog.opentin-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  background: rgb(15 38 59 / 48%);
+  color: inherit;
+}
+dialog.opentin-modal:not([open]) { display: none; }
+.app-shell dialog.opentin-modal { background: rgb(15 38 59 / 48%); }
+dialog.opentin-modal::backdrop { background: transparent; }
+body:has(dialog.opentin-modal[open]) { overflow: hidden; }
+
+dialog.opentin-modal :is(.field, .form-field) { min-width: 0; }
+dialog.opentin-modal :is(input, select, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+dialog.opentin-modal .modal-header > div { min-width: 0; }
+dialog.opentin-modal .modal-header :is(h2, p) { overflow-wrap: anywhere; }
+dialog.opentin-modal .modal-close { flex-shrink: 0; }
+dialog.opentin-modal .detail-actions { flex-wrap: wrap; padding: 16px; gap: 8px; }
+dialog.opentin-modal .detail-actions > :is(button, a) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  dialog.opentin-modal .form-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  dialog.opentin-modal .form-grid .wide-field { grid-column: 1 / -1; }
+  dialog.opentin-modal .detail-actions > :is(button, a) { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+}
+
+@media print {
+  body:has(dialog.opentin-modal[open]) { overflow: visible; }
+  dialog.opentin-modal[open] { position: absolute; inset: 0; width: 100%; height: auto; padding: 0; overflow: visible; background: transparent !important; }
+  dialog.opentin-modal > .print-order-panel { display: block; width: 100%; max-height: none; overflow: visible; box-shadow: none; }
+}

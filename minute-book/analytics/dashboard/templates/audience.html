@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block content %}
+<section class="band band-3">
+  {% for label, value, note in [('Subscribed', stats.subscribed if stats else none, 'Can receive marketing email'), ('Unsubscribed', stats.unsubscribed if stats else none, 'Never emailed again'), ('Segments', state.segments|length if state.ready and not state.error else none, 'Groups a campaign can go to')] if not (present and value is none) %}
+  <article class="tile{% if loop.first and value is not none %} is-ink{% endif %}{% if value is none %} is-unavailable{% endif %}">
+    <header class="tile-head"><h3>{{ label }}</h3></header>
+    <div class="tile-main">{% if value is not none %}<p class="tile-value">{{ value }}</p>{% else %}<p class="tile-na">No figure yet</p><p class="na-summary">{{ stats_error or state.error or 'Resend not connected' }}</p>{% endif %}<p class="delta"><span>{{ note }}</span></p></div>
+    <footer class="tile-foot"><span class="prov"><span class="dot" style="background:var(--good)"></span>Observed · Resend · counts only</span></footer>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="split">
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>Segments</h2><p class="sheet-sub">A campaign goes to one segment. Automations can add contacts to one.</p></div></header>
+    {% if state.segments %}
+    <div class="table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Resend id</th></tr></thead>
+      <tbody>{% for s in state.segments %}<tr><th scope="row">{{ s.name }}</th><td><code class="dns">{{ s.id }}</code></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty">{{ icon('contacts') }}<h3>No segments yet</h3><p>Create the ones the recipes use: “engaged” and “lapsed”, plus one for everyone who signed up.</p></div>
+    {% endif %}
+    {% if state.ready %}
+    <form method="post" action="{{ url_for('segment_create') }}" class="sheet-foot">
+      {{ em.csrf() }}
+      <label class="field" style="flex:1;min-width:200px"><span class="visually-hidden">New segment name</span><input type="text" name="name" placeholder="New segment name, e.g. lapsed" maxlength="60" required></label>
+      <button class="btn" type="submit">{{ icon('plus') }} Create segment in Resend</button>
+    </form>
+    {% endif %}
+  </section>
+  {% if not present %}
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>Where contacts come from</h2></div></header>
+    <div class="sheet-body">
+      <ul class="checks">
+        <li class="c-warn">{{ icon('alert') }}<b>The store's sign-up isn't connected to Resend yet</b><p class="c-fix">Contacts should arrive with their consent recorded (CASL): a newsletter box at checkout or a sign-up form, sent to Resend by a small store hook.</p></li>
+        <li class="c-pass">{{ icon('shield') }}<b>Addresses stay in Resend</b><p class="c-fix">This page shows counts and segment names only. Unsubscribes are handled by Resend's own link in every footer.</p></li>
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

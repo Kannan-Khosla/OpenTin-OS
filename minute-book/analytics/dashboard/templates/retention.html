@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block content %}
+{% set er = email_results(days) %}
+<section class="band band-3" aria-label="Sent through Resend">
+  {{ ui.tile('retention.emails_sent', highlight=true) }}{{ ui.tile('retention.emails_delivered') }}{{ ui.tile('retention.emails_clicked') }}
+  {{ ui.tile('retention.emails_bounced') }}{{ ui.tile('retention.emails_complained') }}{{ ui.tile('retention.emails_unsubscribed') }}
+</section>
+{% set d = metric(p, 'retention.emails_delivered') %}{% set c = metric(p, 'retention.emails_clicked') %}
+<div class="notice">
+  {{ icon('info') }}
+  <b>Judged by clicks and visits, not opens.</b>
+  <p>Mail apps open emails by themselves, so open rates mislead and aren't shown. Rates are held back until 50 emails are delivered: one click in five emails isn't a 20% rate.{% if d.status == 'available' and c.status == 'available' %} Click rate now: <strong>{{ email_rate(c.value, d.value) }}</strong>.{% endif %}</p>
+</div>
+
+{{ em.tests_panel(er.tests, er.tests_error, limit=4) }}
+
+<div class="split">
+  <section class="sheet" id="visits-from-email">
+    <header class="sheet-head"><div><h2>Visits from email</h2>
+      <p class="sheet-sub">GA4 sessions that came through an email link, by campaign. Every opentin.ca link in an email is tagged with utm_medium=email and the campaign's name, so this works even with click tracking off.</p></div></header>
+    {% if er.visits %}
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Sessions</th><th scope="col" class="num">Engaged</th><th scope="col" class="num">Key events</th></tr></thead>
+        <tbody>{% for r in er.visits %}<tr><th scope="row">{{ r.campaign }}</th><td class="num">{{ '{:,}'.format(r.sessions) }}</td><td class="num">{{ '{:,}'.format(r.engaged) }}</td><td class="num">{{ '{:,}'.format(r.key_events) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% elif er.visits is not none and not present %}
+      <div class="empty">{{ icon('target') }}<h3>No visits from email yet</h3><p>GA4 has no sessions with utm_medium=email in the last {{ days }} days. They show up here the day after the first email with a link goes out.</p></div>
+    {% elif not present %}
+      <div class="na"><div class="na-head">{{ icon('na') }}<p class="na-summary">GA4 isn't answering</p></div>
+        <dl class="na-facts"><dt>What's wrong</dt><dd>{{ er.visits_error or 'The Google key is not set up on this computer.' }}</dd><dt>Where it comes from</dt><dd>GA4 · <a href="{{ href('sources') }}">Connections</a></dd></dl></div>
+    {% endif %}
+  </section>
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>List</h2><p class="sheet-sub">Who can be emailed, from Resend.</p></div></header>
+    <div class="sheet-body">
+      <dl class="kv">
+        {% for path in ['retention.subscribers', 'retention.email_revenue', 'retention.email_revenue_share'] %}
+        {% set m = metric(p, path) %}
+        <div><dt>{{ glossary[path].name }} {{ ui.info(path) }}</dt>
+          <dd>{% if m.status == 'available' %}<span class="kv-value">{{ fmt(path, m.value) }}</span>{% elif present %}<span class="muted">Once sales are live</span>{% else %}<span class="na-pill">{{ icon('na') }} {{ m.summary }}</span>{% endif %}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    <div class="sheet-foot"><span class="muted">Counts only</span><a href="{{ url_for('audience') }}">Audience {{ icon('chevron-right', 'ico-s') }}</a></div>
+  </section>
+</div>
+
+<section class="sheet" id="broadcasts">
+  <header class="sheet-head"><div><h2>Campaigns in Resend</h2><p class="sheet-sub">Every broadcast in OpenTin's Resend account: drafts, scheduled and sent.</p></div>
+    <a class="btn" href="{{ url_for('campaigns') }}">{{ icon('send') }} Campaigns</a></header>
+  {% if er.broadcasts %}
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Sent or planned</th></tr></thead>
+    <tbody>{% for b in er.broadcasts %}<tr><th scope="row">{{ b.name or b.id }}</th>
+      <td>{{ ui.badge(b.status|capitalize, {'sent': 'good', 'queued': 'accent', 'scheduled': 'accent', 'draft': ''}.get(b.status, '')) }}</td>
+      <td>{{ (b.created_at or '')[:16] }}</td><td>{{ (b.sent_at or b.scheduled_at or '')[:16] or '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% elif er.broadcasts_error %}
+  <div class="na"><div class="na-head">{{ icon('na') }}<p class="na-summary">Resend didn't answer</p></div><dl class="na-facts"><dt>What's wrong</dt><dd>{{ er.broadcasts_error }}</dd></dl></div>
+  {% else %}
+  <div class="empty">{{ icon('send') }}<h3>No campaigns in Resend yet</h3><p>Draft one, send yourself a test, then use Save to Resend. It shows here as a draft until you approve it.</p>
+    <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('campaign_new') }}">{{ icon('plus') }} New campaign</a></div></div>
+  {% endif %}
+</section>
+
+{% set m = metric(p, 'retention.email_flows') %}
+{{ ui.card('retention.email_flows', title='Flows and campaigns by revenue', table_only=true) }}
+{% endblock %}

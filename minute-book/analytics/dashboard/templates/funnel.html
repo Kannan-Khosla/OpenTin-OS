@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="sheet" id="funnel">
+  <header class="sheet-head"><div><h2>Website funnel</h2>
+    <p class="sheet-sub">From visit to purchase. Each bar is sized against sessions; the right column is the step-to-step rate. A step without a figure keeps its place and says why.</p></div></header>
+  <div class="sheet-body">{{ funnel_chart(p, present) }}</div>
+  <details class="table-view"><summary>View as table</summary>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Step</th><th scope="col" class="num">Sessions</th><th scope="col">Source</th></tr></thead>
+      <tbody>{% for s in p.funnel.steps %}<tr><th scope="row">{{ s.label }}</th>
+        <td class="num">{% if s.count.status == 'available' %}{{ fmt('funnel.steps.' ~ s.key, s.count.value) }}{% else %}No figure{% endif %}</td>
+        <td>{{ provenance(s.count) if s.count.status == 'available' else source_names[s.count.source.value] }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</section>
+
+{% set blockers = [] %}
+{% for s in p.funnel.steps if s.count.status != 'available' %}
+  {% if s.count.reason not in blockers|map(attribute='reason')|list %}{% set _ = blockers.append(s.count) %}{% endif %}
+{% endfor %}
+{% if blockers and not present %}
+<section class="sheet">
+  <header class="sheet-head"><div><h2>Why steps are missing</h2><p class="sheet-sub">Each gap, and what closes it.</p></div></header>
+  <div class="blockers">{% for b in blockers %}{{ ui.unavailable(b) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

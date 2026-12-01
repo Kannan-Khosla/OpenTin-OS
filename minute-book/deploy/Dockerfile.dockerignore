@@ -1,0 +1,19 @@
+# Only these source paths enter the build context; no data, credentials or backups.
+**
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!src/
+!src/**
+!public/
+!public/**
+!server/
+!server/**
+!scripts/
+!scripts/**
+!artifacts/
+!artifacts/opentin-minute-book-bridge.zip
+!deploy/
+!deploy/Dockerfile
+!deploy/Dockerfile.dockerignore

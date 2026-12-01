@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+{% for title, rows in performance_sections(p) %}
+{% set shown = rows|rejectattr('unavailable')|list if present else rows %}
+{% if shown %}
+<section class="sheet">
+  <header class="sheet-head"><div><h2>{{ title }}</h2>
+    <p class="sheet-sub">{{ short_span(p.meta.window) }} against {{ short_span(p.meta.compare_window) }}. A change shows only when both periods have a figure.</p></div></header>
+  <div class="table-scroll">
+  <table class="data-table perf-table">
+    <thead><tr><th scope="col">Metric</th><th scope="col" class="num">Last {{ days }} days</th><th scope="col" class="num">{{ days }} days before</th><th scope="col" class="num">Change</th></tr></thead>
+    <tbody>
+    {% for r in shown %}
+      <tr>
+        <th scope="row"><a class="cell-link" href="{{ href('glossary', anchor=r.path) }}">{{ r.name }}</a></th>
+        {% if r.unavailable %}
+        <td colspan="3"><span class="na-pill">{{ icon('na') }} {{ r.unavailable }}</span></td>
+        {% else %}
+        <td class="num"><strong>{{ r.now }}</strong></td><td class="num">{{ r.before }}</td>
+        <td class="num">{% if r.change %}<span class="delta delta-{{ r.change.tone }} delta-end"><strong>{% if r.change.tone in ('good', 'bad') %}{{ icon('up' if r.change.up else 'down') }}{% endif %}{{ r.change.text }}</strong></span>{% else %}<span class="muted">Not comparable</span>{% endif %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endfor %}
+{% endblock %}

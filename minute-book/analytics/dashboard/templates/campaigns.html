@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block head_tools %}
+<div class="ph-tools"><div class="ph-row"><a class="btn btn-primary" href="{{ url_for('campaign_new') }}">{{ icon('plus') }} New campaign</a></div></div>
+{% endblock %}
+{% block content %}
+<section class="sheet">
+  {% if rows %}
+  <div class="rows">
+    {% for r in rows %}
+    <a class="row" href="{{ url_for('campaign', item_id=r.c.id) }}">
+      <span class="row-title">{{ r.c.name }} {{ em.status_badge(r.c.status or 'draft') }}</span>
+      <span class="row-side">
+        {% if r.blocks %}<span class="badge badge-bad">{{ icon('alert') }}{{ r.blocks }} to fix</span>{% elif r.warns %}<span class="badge badge-warn">{{ r.warns }} to look at</span>{% else %}<span class="badge badge-good">{{ icon('check') }}Checks pass</span>{% endif %}
+        {{ icon('chevron-right') }}
+      </span>
+      <span class="row-meta">
+        <span>{{ icon('mail') }}{{ r.c.subject or (r.design.subject if r.design else '') or 'No subject' }}</span>
+        <span>{{ icon('template') }}{{ r.design.name if r.design else 'No design' }}</span>
+        <span>{{ icon('calendar') }}{% if r.planned %}{{ r.planned.strftime('%b') }} {{ r.planned.day }}, {{ r.planned.strftime('%H:%M') }}{% else %}No date{% endif %}</span>
+        <span>{{ icon('clock') }}Edited {{ fmt_stamp(r.c.updated_at) }}</span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    {{ icon('send') }}
+    <h3>No campaigns yet</h3>
+    <p>A campaign is one email to one segment, sent once. Pick a design (or make one from a starter), choose who gets it and when, send yourself a test, then approve it.</p>
+    <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('campaign_new') }}">{{ icon('plus') }} New campaign</a><a class="btn" href="{{ url_for('templates') }}">{{ icon('template') }} Email designs</a></div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

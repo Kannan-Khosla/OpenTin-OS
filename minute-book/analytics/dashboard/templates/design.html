@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block head_tools %}
+<div class="ph-tools"><div class="ph-row">
+  {% if t.resend_id %}{{ ui.badge('In Resend', 'accent') }}{% endif %}
+  <button class="btn" type="submit" form="design-form" name="action" value="push"{% if not state.ready %} disabled{% endif %}>{{ icon('inbox') }} Save to Resend</button>
+  <button class="btn btn-primary" type="submit" form="design-form" name="action" value="save">{{ icon('check') }} Save</button>
+</div></div>
+{% endblock %}
+{% block content %}
+{% if used_by %}<div class="notice">{{ icon('info') }}<b>Used by {{ used_by|join(', ') }}</b><p>Changes here change what those send.</p></div>{% endif %}
+<div class="editor">
+  <form method="post" action="{{ url_for('template', item_id=t.id) }}" id="design-form" class="stack">
+    {{ em.csrf() }}<input type="hidden" name="view" value="{{ view }}"><input type="hidden" name="block_count" value="{{ draft.blocks|length }}">
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Envelope</h2><p class="sheet-sub">What the inbox shows before anyone opens it.</p></div></header>
+      <div class="sheet-body form-grid">
+        <label class="field span-2"><span>Design name</span><input type="text" name="name" value="{{ draft.name }}" maxlength="80"></label>
+        <label class="field span-2"><span>Subject <span class="counter" data-count-for="d-subject" data-limit="{{ limits[0] }}"></span></span><input id="d-subject" type="text" name="subject" value="{{ draft.subject }}" maxlength="120"></label>
+        <label class="field span-2"><span>Preview text <span class="counter" data-count-for="d-preheader" data-limit="{{ limits[1] }}"></span></span><input id="d-preheader" type="text" name="preheader" value="{{ draft.preheader }}" maxlength="200"></label>
+        <label class="field span-2"><span>Campaign tag <small>utm_campaign on every opentin.ca link, so GA4 can credit visits</small></span><input type="text" name="campaign_slug" value="{{ draft.campaign_slug }}" maxlength="60"></label>
+      </div>
+    </section>
+
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Blocks</h2><p class="sheet-sub">Top to bottom, as they appear. **Two asterisks** make text bold. The footer is added automatically.</p></div></header>
+      <div class="sheet-body">
+      {% for b in draft.blocks %}{% set i = loop.index0 %}
+        <fieldset class="block" id="block-{{ i }}" style="padding:0;margin-inline:0">
+          <input type="hidden" name="b{{ i }}-kind" value="{{ b.kind }}">
+          <div class="block-head">
+            <b>{{ icon(block_labels[b.kind][1]) }}{{ block_labels[b.kind][0] }}</b>
+            <span class="node-tools">
+              <button class="btn btn-quiet btn-s" type="submit" name="action" value="up:{{ i }}" aria-label="Move block {{ loop.index }} up"{% if loop.first %} disabled{% endif %}>{{ icon('arrow-up') }}</button>
+              <button class="btn btn-quiet btn-s" type="submit" name="action" value="down:{{ i }}" aria-label="Move block {{ loop.index }} down"{% if loop.last %} disabled{% endif %}>{{ icon('arrow-down') }}</button>
+              <button class="btn btn-quiet btn-s btn-danger" type="submit" name="action" value="remove:{{ i }}" aria-label="Remove block {{ loop.index }}">{{ icon('trash') }}</button>
+            </span>
+          </div>
+          <div class="block-body">
+          {% if b.kind == 'heading' %}
+            <label class="field"><span class="visually-hidden">Heading</span><input type="text" name="b{{ i }}-text" value="{{ b.data.text }}" maxlength="120"></label>
+          {% elif b.kind == 'text' %}
+            <label class="field"><span class="visually-hidden">Text</span><textarea name="b{{ i }}-text" rows="4">{{ b.data.text }}</textarea></label>
+          {% elif b.kind == 'button' %}
+            <div class="form-grid"><label class="field"><span>Label</span><input type="text" name="b{{ i }}-label" value="{{ b.data.label }}" maxlength="40"></label>
+            <label class="field"><span>Link</span><input type="url" name="b{{ i }}-url" value="{{ b.data.url }}"></label></div>
+          {% elif b.kind == 'image' %}
+            <div class="form-grid"><label class="field"><span>Image address</span><input type="url" name="b{{ i }}-url" value="{{ b.data.url }}"></label>
+            <label class="field"><span>Alt text <small>said aloud by screen readers</small></span><input type="text" name="b{{ i }}-alt" value="{{ b.data.alt }}"></label></div>
+          {% elif b.kind == 'spacer' %}
+            <label class="field"><span>Height (px)</span><input type="number" name="b{{ i }}-height" value="{{ b.data.height }}" min="4" max="96"></label>
+          {% elif b.kind == 'offer' %}
+            <div class="form-grid"><label class="field"><span>Headline</span><input type="text" name="b{{ i }}-headline" value="{{ b.data.headline }}"></label>
+            <label class="field"><span>Code</span><input type="text" name="b{{ i }}-code" value="{{ b.data.code }}"></label>
+            <label class="field span-2"><span>Detail</span><input type="text" name="b{{ i }}-detail" value="{{ b.data.detail }}"></label></div>
+          {% elif b.kind == 'products' %}
+            {% set chosen = b.data.ids or [] %}
+            <label class="field" style="max-width:200px"><span>Columns</span><select name="b{{ i }}-columns">{% for n in (1, 2, 3) %}<option value="{{ n }}"{% if (b.data.columns or 2) == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+            <details{% if not chosen %} open{% endif %}>
+              <summary class="btn btn-s" style="width:max-content">{{ icon('box') }} {{ chosen|length }} product{{ '' if chosen|length == 1 else 's' }} chosen</summary>
+              <div class="field" style="margin-top:10px"><label class="visually-hidden" for="filter-{{ i }}">Filter products</label><input id="filter-{{ i }}" type="search" placeholder="Filter by name or brand" data-filter="#picker-{{ i }}"></div>
+              <div class="picker" id="picker-{{ i }}" style="margin-top:8px">
+                {% for pr in products %}
+                <label data-name="{{ (pr.name ~ ' ' ~ pr.brand)|lower }}"><input type="checkbox" name="b{{ i }}-ids" value="{{ pr.id }}"{% if pr.id in chosen %} checked{% endif %}>
+                  <span>{{ pr.name }} <small>{{ pr.brand }}{% if pr.strength %} · {{ pr.strength }}{% endif %}</small></span>
+                  <span>{% if not pr.in_stock %}{{ ui.badge('Out of stock', 'warn') }}{% elif pr.price %}<small>{{ pr.price }}</small>{% endif %}</span></label>
+                {% endfor %}
+              </div>
+              <p class="hint" style="margin-top:6px">From the catalogue export, linked to each product's real page. Up to 12.</p>
+            </details>
+          {% elif b.kind == 'divider' %}
+            <p class="hint">A thin line between sections.</p>
+          {% endif %}
+          </div>
+        </fieldset>
+      {% else %}
+        <p class="empty-note">No blocks yet. Add one below.</p>
+      {% endfor %}
+        <div class="block-add" role="group" aria-label="Add a block">
+          {% for k in block_kinds %}<button class="btn btn-s" type="submit" name="action" value="add:{{ k }}">{{ icon('plus') }} {{ block_labels[k][0] }}</button>{% endfor %}
+        </div>
+      </div>
+      <div class="sheet-foot"><span class="muted">Saves when you press Save or change a block.</span>
+        <div class="btn-row"><button class="btn btn-quiet" type="submit" name="action" value="duplicate">{{ icon('copy') }} Duplicate</button>
+          <button class="btn btn-primary" type="submit" name="action" value="save">{{ icon('check') }} Save</button></div></div>
+    </section>
+  </form>
+
+  <aside class="editor-side" aria-label="Preview and checks">
+    <section class="sheet">
+      <div class="preview-bar"><h2 style="font-size:15px">Preview</h2>
+        <div class="seg" role="group" aria-label="Preview width"><button type="button" aria-pressed="{{ 'false' if view == 'phone' else 'true' }}" data-preview="desktop">{{ icon('desktop') }} Desktop</button><button type="button" aria-pressed="{{ 'true' if view == 'phone' else 'false' }}" data-preview="phone">{{ icon('phone') }} Phone</button></div></div>
+      <div class="preview{% if view == 'phone' %} is-phone{% endif %}" data-preview-frame><iframe title="Email preview" sandbox srcdoc="{{ preview }}"></iframe></div>
+    </section>
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Checks</h2><p class="sheet-sub">Run on every save: subject, links, products, and the sender and unsubscribe footer.</p></div></header>
+      <div class="sheet-body">{{ em.issues_list(issues) }}</div>
+    </section>
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Send a test</h2></div></header>
+      <div class="sheet-body">{% if state.ready %}{{ em.test_form(url_for('template', item_id=t.id), inboxes, extra='') }}{% else %}<p class="empty-note">Resend isn't connected, so tests can't go out.</p>{% endif %}</div>
+    </section>
+  </aside>
+</div>
+<form method="post" action="{{ url_for('template', item_id=t.id) }}" data-confirm="Delete this local design? A copy saved in Resend stays there.">
+  {{ em.csrf() }}<input type="hidden" name="block_count" value="0"><button class="btn btn-danger btn-s" type="submit" name="action" value="delete">{{ icon('trash') }} Delete local design</button>
+</form>
+{% endblock %}

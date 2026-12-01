@@ -1,0 +1,15 @@
+node_modules
+dist
+data
+.env
+.env.*
+deploy/.env
+*.otmb
+*.sqlite*
+graphify-out
+.codebase-memory
+test-results
+playwright-report
+.git
+artifacts/*.jpg
+artifacts/*.png

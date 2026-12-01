@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band band-3" aria-label="Traffic totals">
+  {{ ui.tile('traffic.users', highlight=true) }}{{ ui.tile('traffic.sessions') }}{{ ui.tile('traffic.engagement_rate') }}
+</section>
+{% set trend = metric(p, 'traffic.sessions_trend') %}
+{% set legend %}{% if trend.status == 'available' %}<span><b>{{ trend.value|selectattr('value')|list|length }}</b>of {{ trend.value|length }} days had visits</span><span><b>{{ fmt('traffic.sessions', (trend.value|map(attribute='value')|max)) }}</b>on the busiest day</span>{% endif %}{% endset %}
+{% set marks = [] %}{% for ms in p.seo.milestones %}{% set _ = marks.append((ms.on, ms.title)) %}{% endfor %}
+{{ ui.card('traffic.sessions_trend', sub='Every visit, day by day. Dashed lines mark shipped work (see the Search timeline).', legend=legend, marks=marks) }}
+<div class="halves">
+  {{ ui.card('traffic.sessions_by_channel', title='Visitors by channel') }}
+  {{ ui.card('traffic.sessions_by_device') }}
+</div>
+{% endblock %}

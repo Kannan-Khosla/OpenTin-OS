@@ -1,0 +1,305 @@
+.gst-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.gst-workspace :is(section, form, fieldset, details, [role="tabpanel"]) {
+  min-width: 0;
+}
+.gst-workspace fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.gst-workspace fieldset.accounting-line {
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin: 20px 0;
+}
+.gst-workspace :is(h2, h3, p, small, strong, code, li, td, th) {
+  overflow-wrap: anywhere;
+}
+.gst-workspace h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.gst-workspace p {
+  line-height: 1.7;
+}
+.gst-workspace legend {
+  font-size: 12px;
+  font-weight: 650;
+}
+.gst-workspace :is(button, input, select) {
+  min-height: 44px;
+}
+.gst-workspace .text-button {
+  min-height: 44px;
+  text-align: left;
+}
+.gst-scope,
+.gst-file-context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.gst-scope > div {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+.gst-scope h2 {
+  font-size: 21px;
+  margin: 8px 0;
+}
+.gst-scope p:not(.eyebrow),
+.gst-file-context p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gst-file-context > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.gst-file-context strong {
+  font-size: 14px;
+}
+.gst-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+  align-items: end;
+}
+.gst-form-grid .field {
+  margin: 0;
+}
+.gst-workspace .field small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.gst-workspace .field textarea {
+  resize: vertical;
+}
+.gst-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.7;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.gst-workspace .gst-check input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+.gst-checks {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0;
+}
+.gst-details {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 20px 0;
+  padding: 12px 0;
+}
+.gst-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.gst-paged {
+  min-width: 0;
+  margin-top: 16px;
+}
+.gst-list-heading {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.gst-list-heading > p {
+  color: var(--muted);
+  font-size: 11px;
+}
+.gst-list-heading .field {
+  flex: 0 1 260px;
+  margin: 0;
+}
+.gst-file-list,
+.gst-document-list,
+.gst-simple-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gst-file-list li,
+.gst-document-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  font-size: 12px;
+}
+.gst-file-list li > div,
+.gst-document-list li > div {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.gst-file-list p,
+.gst-simple-list p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.gst-workspace small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.gst-simple-list li {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  font-size: 12px;
+}
+.gst-issues {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 12px;
+}
+.gst-issues li {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.gst-approval {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.gst-frozen {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.gst-preview {
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.gst-navigation {
+  margin: 0;
+  min-width: 0;
+}
+.gst-workspace .accounting-table td {
+  max-width: 320px;
+}
+.gst-workspace .accounting-table-wrap {
+  max-width: 100%;
+}
+.gst-workspace .gst-intake-table :is(th, td) {
+  min-width: 160px;
+  white-space: normal;
+}
+.gst-workspace .gst-intake-mapping-table :is(th, td):first-child {
+  min-width: 240px;
+}
+.gst-intake-mapping-table .gst-check span {
+  white-space: nowrap;
+}
+.gst-workspace [tabindex="-1"]:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+@media (min-width: 768px) {
+  .gst-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .gst-workspace :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .gst-scope .button {
+    width: 100%;
+  }
+  .gst-workspace .accounting-actions {
+    align-items: stretch;
+  }
+  .gst-workspace .accounting-actions .button {
+    flex: 1 1 180px;
+  }
+  .gst-workspace .accounting-table {
+    min-width: 540px;
+  }
+  .gst-workspace .gst-return-worksheet {
+    min-width: 0;
+  }
+  .gst-return-worksheet :is(th, td) {
+    padding: 12px 8px;
+    vertical-align: top;
+  }
+  .gst-return-worksheet :is(th, td):first-child,
+  .gst-return-worksheet :is(th, td):last-child {
+    width: 1%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .gst-return-worksheet :is(th, td):last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .gst-return-worksheet td:nth-child(2) {
+    white-space: normal;
+  }
+  .gst-workspace .panel {
+    padding: 20px 16px;
+  }
+}
+.gst-workspace button {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gst-extracted-text pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.7;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  max-height: 28rem;
+  overflow: auto;
+}
+.gst-workspace input[type="file"] {
+  max-width: 100%;
+}
+.gst-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_email.html" as em with context %}
+{% block head_tools %}
+<div class="ph-tools"><div class="ph-row">
+  {{ em.status_badge(flow.status) }}
+  <button class="btn" type="submit" form="flow-form" name="action" value="sync"{% if not state.ready or flow.status == 'enabled' %} disabled{% endif %}>{{ icon('inbox') }} Sync to Resend</button>
+  <button class="btn btn-primary" type="submit" form="flow-form" name="action" value="save"{% if flow.status == 'enabled' %} disabled{% endif %}>{{ icon('check') }} Save</button>
+</div></div>
+{% endblock %}
+
+{# One step's card, with its settings inside. #}
+{% macro node(s) %}
+{% set mine = by_step.get(s.key, []) %}
+<article class="node k-{{ s.type }}{% if s.type == 'trigger' %} is-trigger{% endif %}{% if mine %} has-issue{% endif %}{% if trail %}{% if s.key in path_keys %} is-path{% else %} is-skipped{% endif %}{% endif %}" id="step-{{ s.key }}">
+  <details{% if mine or (s.type == 'send_email' and not designs.get((s.config.template or {}).local)) or request.args.get('open') == s.key %} open{% endif %}>
+    <summary class="node-head">
+      <span class="node-ico">{{ icon(step_icons.get(s.type, 'info')) }}</span>
+      <span class="node-text"><span class="node-kind">{{ step_names.get(s.type) }}</span><span class="node-title">{{ s.label or step_names.get(s.type) }}</span><span class="node-sub">{{ step_sub(s) }}</span></span>
+      <span class="node-tools">{{ icon('chevron-down', 'ico ico-s') }}</span>
+    </summary>
+    <div class="node-body">
+      <label class="field"><span>Label</span><input type="text" name="s:{{ s.key }}:label" value="{{ s.label }}" maxlength="80"></label>
+      {% if s.type in ('trigger', 'wait_for_event') %}
+        <label class="field"><span>{{ 'Starts when' if s.type == 'trigger' else 'Wait for' }}</span><select name="s:{{ s.key }}:event">{% for e in events %}<option value="{{ e }}"{% if e == s.config.event_name %} selected{% endif %}>{{ event_names.get(e, e) }}</option>{% endfor %}
+          {% if s.config.event_name not in events %}<option selected value="{{ s.config.event_name }}">{{ s.config.event_name }}</option>{% endif %}</select></label>
+      {% endif %}
+      {% if s.type == 'wait_for_event' %}<label class="field"><span>Give up after <small>e.g. 23 hours; up to 30 days</small></span><input type="text" name="s:{{ s.key }}:timeout" value="{{ s.config.timeout }}"></label>{% endif %}
+      {% if s.type == 'delay' %}<label class="field"><span>Wait for <small>e.g. 1 hour, 3 days</small></span><input type="text" name="s:{{ s.key }}:duration" value="{{ s.config.duration }}"></label>{% endif %}
+      {% if s.type == 'condition' and s.config.type == 'rule' %}
+        <label class="field"><span>Ask</span><select name="s:{{ s.key }}:preset">
+          <option value="">{{ ('Keep: ' ~ field_plain[s.config.field][0]) if s.config.field in field_plain else 'Keep the rule below' }}</option>
+          {% for k, (label, rule) in condition_presets.items() if rule.field != s.config.field %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+        <details class="advanced"><summary>Custom rule</summary>
+          <div class="form-grid" style="margin-top:10px">
+            <label class="field span-2"><span>Field <small>event., contact. or wait_events.</small></span><input type="text" name="s:{{ s.key }}:field" value="{{ s.config.field }}"></label>
+            <label class="field"><span>Test</span><select name="s:{{ s.key }}:operator">{% for o in operators %}<option{% if o == s.config.operator %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+            <label class="field"><span>Value</span><input type="text" name="s:{{ s.key }}:value" value="{{ s.config.value if s.config.value is not none else '' }}"></label>
+          </div></details>
+      {% endif %}
+      {% if s.type == 'send_email' %}
+        {% set chosen = (s.config.template or {}).local %}
+        <label class="field"><span>Email design</span><select name="s:{{ s.key }}:design">
+          {% if not designs.get(chosen) %}<option value="">Choose a design</option>{% endif %}
+          {% for d in designs.values() %}<option value="{{ d.id }}"{% if d.id == chosen %} selected{% endif %}>{{ d.name }}{% if d.resend_id %} (in Resend){% endif %}</option>{% endfor %}</select></label>
+        {% if designs.get(chosen) %}<p class="hint">Subject: “{{ designs[chosen].subject }}” · <a href="{{ url_for('template', item_id=chosen) }}">Edit the design</a></p>{% endif %}
+      {% endif %}
+      {% if s.type == 'add_to_segment' %}<label class="field"><span>Segment name <small>must exist in Resend (Audience)</small></span><input type="text" name="s:{{ s.key }}:segment" value="{{ (s.config.segment or {}).local or '' }}"></label>{% endif %}
+      {% if s.type == 'contact_update' %}
+        {% set props = (s.config.properties or {}).items()|list %}
+        <div class="form-grid"><label class="field"><span>Property</span><input type="text" name="s:{{ s.key }}:prop" value="{{ props[0][0] if props else '' }}" placeholder="vip"></label>
+          <label class="field"><span>Set to</span><input type="text" name="s:{{ s.key }}:propval" value="{{ props[0][1] if props else '' }}" placeholder="yes"></label></div>
+      {% endif %}
+      {% if s.type != 'trigger' and flow.status != 'enabled' %}<div class="btn-row"><button class="btn btn-danger btn-s" type="submit" name="action" value="remove:{{ s.key }}">{{ icon('trash') }} Remove block</button></div>{% endif %}
+    </div>
+  </details>
+  {% for i in mine %}<p class="node-issue">{{ icon('alert') }}<span>{{ i.message }}</span></p>{% endfor %}
+</article>
+{% endmacro %}
+
+{# A drop zone: drag a block here, or click + for the same menu. #}
+{% macro adder(after, branch=none, label='') %}
+{% if flow.status != 'enabled' %}
+<details class="adder" data-drop="{{ after }}{% if branch %}:{{ branch }}{% endif %}">
+  <summary aria-label="Add a block {{ label or 'here' }}" title="Add a block here">{{ icon('plus') }}</summary>
+  <div class="add-step" role="group" aria-label="Block to add">
+    {% for k, _ in palette %}<button class="btn btn-quiet btn-s" type="submit" name="action" value="add:{{ k }}:{{ after }}{% if branch %}:{{ branch }}{% endif %}">{{ icon(step_icons[k]) }} {{ step_names[k] }}</button>{% endfor %}
+  </div>
+</details>
+{% else %}<span class="wire" aria-hidden="true"></span>{% endif %}
+{% endmacro %}
+
+{# The flow, drawn as a tree. #}
+{% macro draw(it) %}
+{% if it.kind == 'end' %}
+  <span class="end-cap">End</span>
+{% elif it.kind == 'jump' %}
+  <a class="jump" href="#step-{{ it.to }}">{{ icon('chevron-down', 'ico ico-s') }} Joins “{{ it.label }}”</a>
+{% elif it.kind == 'step' %}
+  {{ node(it.step) }}
+  {% if it.merged %}<span class="branch-note">{{ icon('split', 'ico ico-s') }} {{ it.merged|capitalize }}: carry on</span>
+  {% else %}{{ adder(it.step.key, label='after ' ~ (it.step.label or it.step.key)) }}{% endif %}
+  <span class="wire{% if it.next.step and it.next.step.key in path_keys %} is-path{% endif %}" aria-hidden="true"></span>
+  {{ draw(it.next) }}
+{% elif it.kind == 'split' %}
+  {{ node(it.step) }}
+  <span class="split-stem" aria-hidden="true"></span>
+  <div class="branches">
+    {% for b in it.branches %}
+    <div class="branch">
+      <span class="branch-label branch-{{ b.branch }}">{{ b.label }}</span>
+      {{ adder(it.step.key, b.branch, label='on the ' ~ b.label ~ ' branch') }}
+      <span class="wire{% if b.child.step and b.child.step.key in path_keys %} is-path{% endif %}" aria-hidden="true"></span>
+      {{ draw(b.child) }}
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set blocks = issues|selectattr('level', 'equalto', 'block')|list %}
+{% set warns = issues|selectattr('level', 'equalto', 'warn')|list %}
+<div class="editor editor-flow">
+  <form method="post" action="{{ url_for('automation', item_id=flow.id) }}" id="flow-form" class="sheet" data-flow-form>
+    {{ em.csrf() }}
+    <header class="sheet-head">
+      <div style="flex:1"><label class="field"><span>Name</span><input type="text" name="name" value="{{ flow.name }}" maxlength="80"></label></div>
+    </header>
+    <div class="runner">
+      {% set trig = flow.steps|selectattr('type', 'equalto', 'trigger')|first %}
+      <span>{{ icon('zap') }}{{ event_names.get(trig.config.event_name, trig.config.event_name) if trig else 'No trigger yet' }}</span>
+      {% set n_emails = flow.steps|selectattr('type', 'equalto', 'send_email')|list|length %}<span>{{ icon('mail') }}{{ n_emails }} email{{ '' if n_emails == 1 else 's' }} · {{ flow.steps|length }} blocks</span>
+      <span>{{ icon('clock') }}Quiet hours {{ '%02d'|format(sender.quiet_hours[0]) }}:00 to {{ '%02d'|format(sender.quiet_hours[1]) }}:00 · at most {{ sender.max_emails_per_7_days }} emails in 7 days</span>
+      <span>{% if blocks %}{{ ui.badge(blocks|length ~ ' to fix', 'bad', 'alert') }}{% elif warns %}{{ ui.badge(warns|length ~ ' to look at', 'warn', 'alert') }}{% else %}{{ ui.badge('No problems', 'good', 'check') }}{% endif %}</span>
+    </div>
+    <div class="builder">
+      {% if flow.status != 'enabled' %}
+      <aside class="palette" aria-label="Blocks">
+        <p class="palette-title">Blocks</p>
+        <p class="hint palette-hint">Drag onto a <span class="plus-dot">+</span> in the flow.</p>
+        {% for k, desc in palette %}
+        <div class="palette-item" draggable="true" data-kind="{{ k }}" tabindex="0" title="{{ desc }}">
+          <span class="node-ico">{{ icon(step_icons[k]) }}</span>
+          <span><b>{{ step_names[k] }}</b><small>{{ desc }}</small></span>
+        </div>
+        {% endfor %}
+      </aside>
+      {% endif %}
+      <div class="canvas" aria-label="Flow">
+        {{ draw(tree.root) }}
+        {% if tree.orphans %}
+        <div class="orphans"><p class="hint">Not connected to the flow:</p>{% for s in tree.orphans %}{{ node(s) }}{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <aside class="editor-side" aria-label="Test, problems and switching on">
+    <section class="sheet" id="test">
+      <header class="sheet-head"><div><h2>Test a path</h2><p class="sheet-sub">Walk one made-up contact through the flow and light up the route it takes. Nothing is sent.</p></div></header>
+      <form method="get" action="{{ url_for('automation', item_id=flow.id) }}#test" class="sheet-body stack" style="gap:10px">
+        <input type="hidden" name="test" value="1">
+        {% for e in wait_events %}<label class="check"><input type="checkbox" name="ev:{{ e }}" value="1"{% if request.args.get('ev:' ~ e) == '1' %} checked{% endif %}><span>{{ event_names.get(e, e) }} during the wait</span></label>{% endfor %}
+        {% for prop in props_needed %}<label class="field"><span>Contact's {{ prop|replace('_', ' ') }}</span><input type="text" name="prop:{{ prop }}" value="{{ request.args.get('prop:' ~ prop, '') }}" placeholder="leave empty if not set"></label>{% endfor %}
+        {% if not wait_events and not props_needed %}<p class="hint">This flow has no choices to make: every contact takes the same path.</p>{% endif %}
+        <div class="btn-row"><button class="btn" type="submit">{{ icon('eye') }} Run the test</button>{% if trail %}<a class="btn btn-quiet" href="{{ url_for('automation', item_id=flow.id) }}">Clear</a>{% endif %}</div>
+      </form>
+      {% if trail %}
+      <div class="sheet-foot" style="display:block">
+        <ul class="checks">
+          {% for r in trail %}<li class="{{ 'c-pass' if r.type != 'stop' else 'c-warn' }}">{{ icon('mail' if r.would_send else (step_icons.get(r.type, 'check') if r.type not in ('end', 'stop') else ('stop' if r.type == 'end' else 'alert'))) }}<b>{{ r.label }}{% if r.branch %} · {{ branch_names.get(r.branch, r.branch) }}{% endif %}</b><p class="c-fix">{{ r.detail }}</p></li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </section>
+    {% if issues %}
+    <section class="sheet">
+      <header class="sheet-head"><div><h2>Problems</h2><p class="sheet-sub">Blocking problems stop a sync; the rest are worth a second look.</p></div></header>
+      <div class="sheet-body"><ul class="checks">{% for i in issues %}<li class="c-{{ i.level }}">{{ icon('x' if i.level == 'block' else 'alert') }}<b>{{ i.message }}</b>{% if i.step_key %}<p class="c-fix"><a href="?open={{ i.step_key }}#step-{{ i.step_key }}">Go to the block</a></p>{% endif %}</li>{% endfor %}</ul></div>
+    </section>
+    {% endif %}
+    {% if flow.status != 'enabled' %}
+    {{ em.gate(gate, url_for('automation', item_id=flow.id), 'Approve and switch on', 'enable', 'switching this automation on in Resend, so it emails real contacts') }}
+    {% else %}
+    <div class="notice">{{ icon('check-circle') }}<b>Switched on</b><p>Approved by OpenTin owner. To stop it, switch it off in Resend.</p></div>
+    {% endif %}
+  </aside>
+</div>
+<form method="post" action="{{ url_for('automation', item_id=flow.id) }}" data-confirm="Delete this local draft? A copy in Resend stays there, switched off.">
+  {{ em.csrf() }}<button class="btn btn-danger btn-s" type="submit" name="action" value="delete">{{ icon('trash') }} Delete local draft</button>
+</form>
+{% endblock %}

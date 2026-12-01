@@ -1,0 +1,3 @@
+-r inventory/backend/requirements.txt
+-r server/gst-intake-requirements.txt
+-r analytics/requirements.txt

@@ -1,0 +1,144 @@
+{# Shared building blocks. Import with: {% import "_ui.html" as ui with context %} #}
+
+{% macro info(path) -%}
+<a class="info" href="{{ href('glossary', anchor=path) }}" data-tip="{{ glossary[path].definition }}" aria-label="What {{ glossary[path].name }} means">{{ icon('info') }}</a>
+{%- endmacro %}
+
+{% macro chip(m) -%}
+{% if m.status == 'available' -%}
+<span class="prov prov-{{ m.provenance.value }}"{% if m.note %} data-tip="{{ m.note }}" tabindex="0"{% endif %}><span class="dot" aria-hidden="true"></span>{{ provenance(m) }}{% if m.note %} {{ icon('info', 'ico-s') }}{% endif %}</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro facts(m) -%}
+<dl class="na-facts">
+  <dt>What's wrong</dt><dd>{{ m.reason }}</dd>
+  {% if m.unblock %}<dt>How to fix</dt><dd>{{ m.unblock }}</dd>{% endif %}
+  <dt>Where it comes from</dt><dd>{{ source_names[m.source.value] }} · <a href="{{ href('sources') }}">Connections</a></dd>
+</dl>
+{%- endmacro %}
+
+{% macro unavailable(m, compact=false) %}
+{% if compact %}
+<p class="na-summary">{{ m.summary }}</p>
+<details class="na-why"><summary>{{ icon('chevron-right', 'ico-s') }} Why, and how to fix it</summary>{{ facts(m) }}</details>
+{% else %}
+<div class="na">
+  <div class="na-head">{{ icon('na') }}<p class="na-summary">{{ m.summary }}</p></div>
+  {{ facts(m) }}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro delta(path, m) -%}
+{% set c = change(path, m, days) %}
+{% if c and not (present and c.tone == 'none') %}<p class="delta delta-{{ c.tone }}"><strong>{% if c.tone in ('good', 'bad') %}{{ icon('up' if c.up else 'down') }}{% endif %}{{ c.text }}</strong><span>{{ c.detail }}</span></p>
+{% elif m.status == 'available' and m.period and m.previous is none and not present %}<p class="delta delta-none"><span>No comparison reported</span></p>{% endif %}
+{%- endmacro %}
+
+{# A KPI tile. Missing figures keep the same anatomy: label, value slot, footer. #}
+{% macro tile(path, label=none, target=none, highlight=false) %}
+{% set m = metric(p, path) %}
+{% if not (present and m.status != 'available') %}
+<article class="tile{% if m.status != 'available' %} is-unavailable{% endif %}{% if highlight and m.status == 'available' %} is-ink{% endif %}" id="{{ path }}">
+  <header class="tile-head"><h3>{{ label or glossary[path].name }}</h3>{{ info(path) }}</header>
+  <div class="tile-main">
+  {% if m.status == 'available' %}
+    <p class="tile-value">{{ fmt(path, m.value) }}</p>
+    {{ delta(path, m) }}
+    {% if target %}<p class="tile-target">{{ target }}</p>{% endif %}
+  {% else %}
+    <p class="tile-na">No figure yet</p>
+    {{ unavailable(m, compact=true) }}
+  {% endif %}
+  </div>
+  <footer class="tile-foot">{% if m.status == 'available' %}{{ chip(m) }}{% else %}<span class="prov">{{ icon('na', 'ico-s') }}{{ source_names[m.source.value] }}</span>{% endif %}</footer>
+</article>
+{% endif %}
+{% endmacro %}
+
+{% macro table_rows(head, rows) %}
+<table class="data-table">
+  <thead><tr>{% for h in head %}<th scope="col"{% if not loop.first and h in numeric_heads %} class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr>{% for c in r %}{% if loop.first %}<th scope="row">{{ c }}</th>{% else %}<td{% if head[loop.index0] in numeric_heads %} class="num"{% endif %}>{{ c }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro table_view(path, m) %}
+{% set head, rows = table(path, m) %}
+<details class="table-view">
+  <summary>View as table</summary>
+  <div class="table-scroll">{{ table_rows(head, rows) }}</div>
+</details>
+{% endmacro %}
+
+{% macro card(path, title=none, sub=none, table_only=false, legend=none, link=none, marks=none) %}
+{% set m = metric(p, path) %}
+{% if not (present and m.status != 'available') %}
+<section class="sheet" id="{{ path }}">
+  <header class="sheet-head">
+    <div>
+      <h2>{{ title or glossary[path].name }} {{ info(path) }}</h2>
+      <p class="sheet-sub">{{ sub or glossary[path].definition }}</p>
+    </div>
+    {{ chip(m) }}
+  </header>
+  {% if m.status == 'available' %}
+    {% if table_only %}
+      {% set head, rows = table(path, m) %}
+      {% if rows %}<div class="table-scroll">{{ table_rows(head, rows) }}</div>
+      {% else %}<div class="sheet-body"><p class="empty-note">No rows in this period.</p></div>{% endif %}
+    {% else %}
+      <div class="sheet-body">{% if legend %}<p class="chart-legend">{{ legend }}</p>{% endif %}{{ chart(path, m, marks) }}</div>
+      {{ table_view(path, m) }}
+    {% endif %}
+  {% else %}
+    {{ unavailable(m) }}
+  {% endif %}
+  {% if link %}<div class="sheet-foot"><span></span><a href="{{ link[1] }}">{{ link[0] }} {{ icon('chevron-right', 'ico-s') }}</a></div>{% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro before_after(before_path, after_path, title, unit_word, target=none) %}
+{% set b = metric(p, before_path) %}{% set a = metric(p, after_path) %}
+{% if not (present and a.status != 'available') %}
+<section class="sheet" id="{{ after_path }}">
+  <header class="sheet-head">
+    <div><h2>{{ title }} {{ info(after_path) }}</h2>
+      <p class="sheet-sub">{{ glossary[after_path].definition }}</p></div>
+  </header>
+  {% if a.status == 'available' %}
+  <div class="sheet-body ba">
+    <p class="ba-value">{{ fmt(after_path, a.value) }} <span class="ba-unit">{{ unit_word }}</span></p>
+    {% if b.status == 'available' %}
+      {% set top = [a.value, b.value]|max %}
+      <div class="ba-bars">
+        <div class="ba-row is-muted" tabindex="0" data-tip="Before: {{ fmt(before_path, b.value) }} {{ unit_word }}"><span>Before</span><span class="ba-track"><span style="width:{{ '%.1f'|format(100 * b.value / top) }}%"></span></span><b>{{ fmt(before_path, b.value) }}</b></div>
+        <div class="ba-row" tabindex="0" data-tip="Now: {{ fmt(after_path, a.value) }} {{ unit_word }}"><span>Now</span><span class="ba-track"><span style="width:{{ '%.1f'|format(100 * a.value / top) }}%"></span></span><b>{{ fmt(after_path, a.value) }}</b></div>
+      </div>
+    {% elif not present %}
+      <p class="ba-missing">{{ icon('na', 'ico-s') }} Before: no figure. {{ b.reason }}</p>
+    {% endif %}
+    {% if target %}<p class="tile-target">{{ target }}</p>{% endif %}
+    <div class="prov-row">{% if b.status == 'available' %}{{ chip(b) }}{% endif %}{{ chip(a) }}</div>
+  </div>
+  {% else %}
+    {{ unavailable(a) }}
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro milestones(items, limit=none) %}
+<ol class="timeline">
+  {% for m in (items|sort(attribute='on', reverse=true))[:limit or 999] %}
+  <li><time datetime="{{ m.on.isoformat() }}">{{ fmt_day(m.on) }}</time>
+    <p class="tl-title">{{ m.title }}</p><p class="tl-detail">{{ m.detail }}</p></li>
+  {% else %}<li class="empty-note">Nothing recorded yet.</li>{% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro badge(text, tone='', ico=none) -%}
+<span class="badge{% if tone %} badge-{{ tone }}{% endif %}">{% if ico %}{{ icon(ico) }}{% endif %}{{ text }}</span>
+{%- endmacro %}

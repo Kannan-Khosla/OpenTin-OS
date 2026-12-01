@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band">
+  {{ ui.tile('customers.customers', highlight=true) }}{{ ui.tile('customers.new_customers') }}{{ ui.tile('customers.returning_customers') }}{{ ui.tile('customers.repeat_purchase_rate') }}
+</section>
+<p class="page-note">Customer numbers are counts only. No names, emails or addresses ever reach this workspace.</p>
+{% endblock %}

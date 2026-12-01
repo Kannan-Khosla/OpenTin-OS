@@ -1,0 +1,39 @@
+{
+  "name": "opentin-minute-book",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/os-start.mjs",
+    "restore": "node scripts/restore-backup.mjs",
+    "account:recover": "node scripts/account-recovery.mjs",
+    "dev:web": "vite",
+    "dev:api": "node server/index.mjs",
+    "build": "node scripts/os-build.mjs",
+    "build:books": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "test:bridge": "php tests/bridge.test.php",
+    "package:bridge": "python3 scripts/package-bridge.py",
+    "heroku-postbuild": "npm run build",
+    "db:migrate": "node scripts/os-release.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.12",
+    "lucide-react": "0.468.0",
+    "openid-client": "6.8.8",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.2.0",
+    "oidc-provider": "9.12.2",
+    "vite": "7.3.7"
+  }
+}

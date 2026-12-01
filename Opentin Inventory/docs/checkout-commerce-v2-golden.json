@@ -1,0 +1,413 @@
+{
+  "status": "proposal-only; invented data; not an accepted DB or native Woo proof",
+  "hashPrefix": "opentin.checkout-commerce:v2\n",
+  "vectors": [
+    {
+      "name": "counter-one-native-line-five-units",
+      "input": {
+        "contract": "opentin.checkout-commerce",
+        "version": 2,
+        "stockMode": "external_fastapi",
+        "origin": "counter",
+        "saleId": "b1111111-1111-4111-8111-111111111111",
+        "authority": {
+          "system": "opentin-fastapi",
+          "instanceId": "a1111111-1111-4111-8111-111111111111",
+          "generation": 1
+        },
+        "commerceInstanceId": "c1111111-1111-4111-8111-111111111111",
+        "environment": "synthetic",
+        "stockManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reservationProofId": "checkout:b1111111-1111-4111-8111-111111111111:reserve",
+        "localOrderId": "1",
+        "wooOrderId": "9001",
+        "createdVia": "opentin-minute-book",
+        "paymentMethod": "woocommerce_payments",
+        "paymentMode": "test",
+        "currency": "CAD",
+        "totals": {
+          "subtotalCents": 5000,
+          "discountCents": 0,
+          "discountTaxCents": 0,
+          "shippingCents": 0,
+          "shippingTaxCents": 0,
+          "cartTaxCents": 250,
+          "taxCents": 250,
+          "feeCents": 0,
+          "totalCents": 5250,
+          "roundingAdjustmentCents": 0
+        },
+        "taxContext": {
+          "basis": "store_base_address",
+          "pricesIncludeTax": false,
+          "roundAtSubtotal": false,
+          "taxableLocation": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Fictional"
+          },
+          "billingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Fictional"
+          },
+          "shippingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Fictional"
+          }
+        },
+        "lines": [
+          {
+            "saleLineId": "line-A",
+            "localOrderItemId": "1",
+            "wooOrderItemId": "701",
+            "wooProductId": "901",
+            "wooVariationId": null,
+            "wooStockOwnerId": "901",
+            "quantity": 5,
+            "taxClass": "",
+            "subtotalCents": 5000,
+            "totalCents": 5000,
+            "subtotalTaxCents": 250,
+            "taxCents": 250,
+            "taxes": {
+              "subtotal": [
+                {
+                  "rateId": "1",
+                  "amount": "2.500000"
+                }
+              ],
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "2.500000"
+                }
+              ]
+            }
+          }
+        ],
+        "taxLines": [
+          {
+            "wooOrderItemId": "702",
+            "rateId": "1",
+            "tax": "2.500000",
+            "shippingTax": "0.000000"
+          }
+        ],
+        "shippingLines": [],
+        "feeLines": [],
+        "couponLines": [],
+        "tenderMethod": "card",
+        "quoteFingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "canonicalUtf8": "{\"authority\":{\"generation\":1,\"instanceId\":\"a1111111-1111-4111-8111-111111111111\",\"system\":\"opentin-fastapi\"},\"commerceInstanceId\":\"c1111111-1111-4111-8111-111111111111\",\"contract\":\"opentin.checkout-commerce\",\"couponLines\":[],\"createdVia\":\"opentin-minute-book\",\"currency\":\"CAD\",\"environment\":\"synthetic\",\"feeLines\":[],\"lines\":[{\"localOrderItemId\":\"1\",\"quantity\":5,\"saleLineId\":\"line-A\",\"subtotalCents\":5000,\"subtotalTaxCents\":250,\"taxCents\":250,\"taxClass\":\"\",\"taxes\":{\"subtotal\":[{\"amount\":\"2.500000\",\"rateId\":\"1\"}],\"total\":[{\"amount\":\"2.500000\",\"rateId\":\"1\"}]},\"totalCents\":5000,\"wooOrderItemId\":\"701\",\"wooProductId\":\"901\",\"wooStockOwnerId\":\"901\",\"wooVariationId\":null}],\"localOrderId\":\"1\",\"origin\":\"counter\",\"paymentMethod\":\"woocommerce_payments\",\"paymentMode\":\"test\",\"quoteFingerprint\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"reservationProofId\":\"checkout:b1111111-1111-4111-8111-111111111111:reserve\",\"saleId\":\"b1111111-1111-4111-8111-111111111111\",\"shippingLines\":[],\"stockManifestHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"stockMode\":\"external_fastapi\",\"taxContext\":{\"basis\":\"store_base_address\",\"billingJurisdiction\":{\"city\":\"Fictional\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"pricesIncludeTax\":false,\"roundAtSubtotal\":false,\"shippingJurisdiction\":{\"city\":\"Fictional\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"taxableLocation\":{\"city\":\"Fictional\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"}},\"taxLines\":[{\"rateId\":\"1\",\"shippingTax\":\"0.000000\",\"tax\":\"2.500000\",\"wooOrderItemId\":\"702\"}],\"tenderMethod\":\"card\",\"totals\":{\"cartTaxCents\":250,\"discountCents\":0,\"discountTaxCents\":0,\"feeCents\":0,\"roundingAdjustmentCents\":0,\"shippingCents\":0,\"shippingTaxCents\":0,\"subtotalCents\":5000,\"taxCents\":250,\"totalCents\":5250},\"version\":2,\"wooOrderId\":\"9001\"}",
+      "canonicalBytes": 1833,
+      "commerceManifestHash": "0257c585dc27edef42dcbedcfc451a7be3d8b4825bf287253001d8c1b448fd01",
+      "attachmentCommandBytes": 1989
+    },
+    {
+      "name": "website-native-shipping-discount-signed-fees-unicode",
+      "input": {
+        "contract": "opentin.checkout-commerce",
+        "version": 2,
+        "stockMode": "external_fastapi",
+        "origin": "website",
+        "saleId": "b2222222-2222-4222-8222-222222222222",
+        "authority": {
+          "system": "opentin-fastapi",
+          "instanceId": "a1111111-1111-4111-8111-111111111111",
+          "generation": 1
+        },
+        "commerceInstanceId": "c1111111-1111-4111-8111-111111111111",
+        "environment": "synthetic",
+        "stockManifestHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "reservationProofId": "checkout:b2222222-2222-4222-8222-222222222222:reserve",
+        "localOrderId": "2",
+        "wooOrderId": "9002",
+        "createdVia": "checkout",
+        "paymentMethod": "woocommerce_payments",
+        "paymentMode": "test",
+        "currency": "CAD",
+        "totals": {
+          "subtotalCents": 5000,
+          "discountCents": 500,
+          "discountTaxCents": 25,
+          "shippingCents": 500,
+          "shippingTaxCents": 25,
+          "cartTaxCents": 233,
+          "taxCents": 258,
+          "feeCents": 150,
+          "totalCents": 5408,
+          "roundingAdjustmentCents": 0
+        },
+        "taxContext": {
+          "basis": "native_order",
+          "pricesIncludeTax": false,
+          "roundAtSubtotal": true,
+          "taxableLocation": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Café / Á   𝒬"
+          },
+          "billingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Fictional"
+          },
+          "shippingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Café / Á   𝒬"
+          }
+        },
+        "lines": [
+          {
+            "saleLineId": "line-A",
+            "localOrderItemId": "2",
+            "wooOrderItemId": "801",
+            "wooProductId": "901",
+            "wooVariationId": null,
+            "wooStockOwnerId": "901",
+            "quantity": 5,
+            "taxClass": "",
+            "subtotalCents": 5000,
+            "totalCents": 4500,
+            "subtotalTaxCents": 250,
+            "taxCents": 225,
+            "taxes": {
+              "subtotal": [
+                {
+                  "rateId": "1",
+                  "amount": "2.500000"
+                }
+              ],
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "2.250000"
+                }
+              ]
+            }
+          }
+        ],
+        "taxLines": [
+          {
+            "wooOrderItemId": "802",
+            "rateId": "1",
+            "tax": "2.325000",
+            "shippingTax": "0.250000"
+          }
+        ],
+        "shippingLines": [
+          {
+            "wooOrderItemId": "803",
+            "methodId": "flat_rate",
+            "instanceId": "1",
+            "totalCents": 500,
+            "taxCents": 25,
+            "taxes": {
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "0.250000"
+                }
+              ]
+            }
+          }
+        ],
+        "feeLines": [
+          {
+            "wooOrderItemId": "804",
+            "name": "Handling / Café\nÁ",
+            "taxClass": "",
+            "taxStatus": "taxable",
+            "totalCents": 200,
+            "taxCents": 10,
+            "taxes": {
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "0.100000"
+                }
+              ]
+            }
+          },
+          {
+            "wooOrderItemId": "805",
+            "name": "Native fee adjustment",
+            "taxClass": "",
+            "taxStatus": "taxable",
+            "totalCents": -50,
+            "taxCents": -3,
+            "taxes": {
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "-0.025000"
+                }
+              ]
+            }
+          }
+        ],
+        "couponLines": [
+          {
+            "wooOrderItemId": "806",
+            "code": "LOCAL-SYNTHETIC",
+            "discountCents": 500,
+            "discountTaxCents": 25
+          }
+        ]
+      },
+      "canonicalUtf8": "{\"authority\":{\"generation\":1,\"instanceId\":\"a1111111-1111-4111-8111-111111111111\",\"system\":\"opentin-fastapi\"},\"commerceInstanceId\":\"c1111111-1111-4111-8111-111111111111\",\"contract\":\"opentin.checkout-commerce\",\"couponLines\":[{\"code\":\"LOCAL-SYNTHETIC\",\"discountCents\":500,\"discountTaxCents\":25,\"wooOrderItemId\":\"806\"}],\"createdVia\":\"checkout\",\"currency\":\"CAD\",\"environment\":\"synthetic\",\"feeLines\":[{\"name\":\"Handling / Café\\nÁ\",\"taxCents\":10,\"taxClass\":\"\",\"taxStatus\":\"taxable\",\"taxes\":{\"total\":[{\"amount\":\"0.100000\",\"rateId\":\"1\"}]},\"totalCents\":200,\"wooOrderItemId\":\"804\"},{\"name\":\"Native fee adjustment\",\"taxCents\":-3,\"taxClass\":\"\",\"taxStatus\":\"taxable\",\"taxes\":{\"total\":[{\"amount\":\"-0.025000\",\"rateId\":\"1\"}]},\"totalCents\":-50,\"wooOrderItemId\":\"805\"}],\"lines\":[{\"localOrderItemId\":\"2\",\"quantity\":5,\"saleLineId\":\"line-A\",\"subtotalCents\":5000,\"subtotalTaxCents\":250,\"taxCents\":225,\"taxClass\":\"\",\"taxes\":{\"subtotal\":[{\"amount\":\"2.500000\",\"rateId\":\"1\"}],\"total\":[{\"amount\":\"2.250000\",\"rateId\":\"1\"}]},\"totalCents\":4500,\"wooOrderItemId\":\"801\",\"wooProductId\":\"901\",\"wooStockOwnerId\":\"901\",\"wooVariationId\":null}],\"localOrderId\":\"2\",\"origin\":\"website\",\"paymentMethod\":\"woocommerce_payments\",\"paymentMode\":\"test\",\"reservationProofId\":\"checkout:b2222222-2222-4222-8222-222222222222:reserve\",\"saleId\":\"b2222222-2222-4222-8222-222222222222\",\"shippingLines\":[{\"instanceId\":\"1\",\"methodId\":\"flat_rate\",\"taxCents\":25,\"taxes\":{\"total\":[{\"amount\":\"0.250000\",\"rateId\":\"1\"}]},\"totalCents\":500,\"wooOrderItemId\":\"803\"}],\"stockManifestHash\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stockMode\":\"external_fastapi\",\"taxContext\":{\"basis\":\"native_order\",\"billingJurisdiction\":{\"city\":\"Fictional\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"pricesIncludeTax\":false,\"roundAtSubtotal\":true,\"shippingJurisdiction\":{\"city\":\"Café / Á   𝒬\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"taxableLocation\":{\"city\":\"Café / Á   𝒬\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"}},\"taxLines\":[{\"rateId\":\"1\",\"shippingTax\":\"0.250000\",\"tax\":\"2.325000\",\"wooOrderItemId\":\"802\"}],\"totals\":{\"cartTaxCents\":233,\"discountCents\":500,\"discountTaxCents\":25,\"feeCents\":150,\"roundingAdjustmentCents\":0,\"shippingCents\":500,\"shippingTaxCents\":25,\"subtotalCents\":5000,\"taxCents\":258,\"totalCents\":5408},\"version\":2,\"wooOrderId\":\"9002\"}",
+      "canonicalBytes": 2334,
+      "commerceManifestHash": "1309b222a4a5bcf3f6a70e74bff2a8228d3bcae0e470c2eccaf0ed64101b08b2",
+      "attachmentCommandBytes": 2490
+    },
+    {
+      "name": "website-native-negative-cart-tax-positive-grand-total",
+      "input": {
+        "contract": "opentin.checkout-commerce",
+        "version": 2,
+        "stockMode": "external_fastapi",
+        "origin": "website",
+        "saleId": "b3333333-3333-4333-8333-333333333333",
+        "authority": {
+          "system": "opentin-fastapi",
+          "instanceId": "a1111111-1111-4111-8111-111111111111",
+          "generation": 1
+        },
+        "commerceInstanceId": "c1111111-1111-4111-8111-111111111111",
+        "environment": "synthetic",
+        "stockManifestHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "reservationProofId": "checkout:b3333333-3333-4333-8333-333333333333:reserve",
+        "localOrderId": "3",
+        "wooOrderId": "9003",
+        "createdVia": "checkout",
+        "paymentMethod": "woocommerce_payments",
+        "paymentMode": "test",
+        "currency": "CAD",
+        "totals": {
+          "subtotalCents": 10000,
+          "discountCents": 0,
+          "discountTaxCents": 0,
+          "shippingCents": 10000,
+          "shippingTaxCents": 500,
+          "cartTaxCents": -250,
+          "taxCents": 250,
+          "feeCents": -15000,
+          "totalCents": 5250,
+          "roundingAdjustmentCents": 0
+        },
+        "taxContext": {
+          "basis": "native_order",
+          "pricesIncludeTax": false,
+          "roundAtSubtotal": true,
+          "taxableLocation": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Café / Á   𝒬"
+          },
+          "billingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Fictional"
+          },
+          "shippingJurisdiction": {
+            "country": "CA",
+            "state": "AB",
+            "postcode": "T0A 0A0",
+            "city": "Café / Á   𝒬"
+          }
+        },
+        "lines": [
+          {
+            "saleLineId": "line-A",
+            "localOrderItemId": "3",
+            "wooOrderItemId": "901",
+            "wooProductId": "901",
+            "wooVariationId": null,
+            "wooStockOwnerId": "901",
+            "quantity": 5,
+            "taxClass": "",
+            "subtotalCents": 10000,
+            "totalCents": 10000,
+            "subtotalTaxCents": 500,
+            "taxCents": 500,
+            "taxes": {
+              "subtotal": [
+                {
+                  "rateId": "1",
+                  "amount": "5.000000"
+                }
+              ],
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "5.000000"
+                }
+              ]
+            }
+          }
+        ],
+        "taxLines": [
+          {
+            "wooOrderItemId": "902",
+            "rateId": "1",
+            "tax": "-2.500000",
+            "shippingTax": "5.000000"
+          }
+        ],
+        "shippingLines": [
+          {
+            "wooOrderItemId": "903",
+            "methodId": "flat_rate",
+            "instanceId": "1",
+            "totalCents": 10000,
+            "taxCents": 500,
+            "taxes": {
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "5.000000"
+                }
+              ]
+            }
+          }
+        ],
+        "feeLines": [
+          {
+            "wooOrderItemId": "904",
+            "name": "Native negative fee",
+            "taxClass": "",
+            "taxStatus": "taxable",
+            "totalCents": -15000,
+            "taxCents": -750,
+            "taxes": {
+              "total": [
+                {
+                  "rateId": "1",
+                  "amount": "-7.500000"
+                }
+              ]
+            }
+          }
+        ],
+        "couponLines": []
+      },
+      "canonicalUtf8": "{\"authority\":{\"generation\":1,\"instanceId\":\"a1111111-1111-4111-8111-111111111111\",\"system\":\"opentin-fastapi\"},\"commerceInstanceId\":\"c1111111-1111-4111-8111-111111111111\",\"contract\":\"opentin.checkout-commerce\",\"couponLines\":[],\"createdVia\":\"checkout\",\"currency\":\"CAD\",\"environment\":\"synthetic\",\"feeLines\":[{\"name\":\"Native negative fee\",\"taxCents\":-750,\"taxClass\":\"\",\"taxStatus\":\"taxable\",\"taxes\":{\"total\":[{\"amount\":\"-7.500000\",\"rateId\":\"1\"}]},\"totalCents\":-15000,\"wooOrderItemId\":\"904\"}],\"lines\":[{\"localOrderItemId\":\"3\",\"quantity\":5,\"saleLineId\":\"line-A\",\"subtotalCents\":10000,\"subtotalTaxCents\":500,\"taxCents\":500,\"taxClass\":\"\",\"taxes\":{\"subtotal\":[{\"amount\":\"5.000000\",\"rateId\":\"1\"}],\"total\":[{\"amount\":\"5.000000\",\"rateId\":\"1\"}]},\"totalCents\":10000,\"wooOrderItemId\":\"901\",\"wooProductId\":\"901\",\"wooStockOwnerId\":\"901\",\"wooVariationId\":null}],\"localOrderId\":\"3\",\"origin\":\"website\",\"paymentMethod\":\"woocommerce_payments\",\"paymentMode\":\"test\",\"reservationProofId\":\"checkout:b3333333-3333-4333-8333-333333333333:reserve\",\"saleId\":\"b3333333-3333-4333-8333-333333333333\",\"shippingLines\":[{\"instanceId\":\"1\",\"methodId\":\"flat_rate\",\"taxCents\":500,\"taxes\":{\"total\":[{\"amount\":\"5.000000\",\"rateId\":\"1\"}]},\"totalCents\":10000,\"wooOrderItemId\":\"903\"}],\"stockManifestHash\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"stockMode\":\"external_fastapi\",\"taxContext\":{\"basis\":\"native_order\",\"billingJurisdiction\":{\"city\":\"Fictional\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"pricesIncludeTax\":false,\"roundAtSubtotal\":true,\"shippingJurisdiction\":{\"city\":\"Café / Á   𝒬\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"},\"taxableLocation\":{\"city\":\"Café / Á   𝒬\",\"country\":\"CA\",\"postcode\":\"T0A 0A0\",\"state\":\"AB\"}},\"taxLines\":[{\"rateId\":\"1\",\"shippingTax\":\"5.000000\",\"tax\":\"-2.500000\",\"wooOrderItemId\":\"902\"}],\"totals\":{\"cartTaxCents\":-250,\"discountCents\":0,\"discountTaxCents\":0,\"feeCents\":-15000,\"roundingAdjustmentCents\":0,\"shippingCents\":10000,\"shippingTaxCents\":500,\"subtotalCents\":10000,\"taxCents\":250,\"totalCents\":5250},\"version\":2,\"wooOrderId\":\"9003\"}",
+      "canonicalBytes": 2079,
+      "commerceManifestHash": "b057281d1617dcbc7f2a7d44b51ebf18bdb631471b1ddc65ab9b2c59bf5ded8d",
+      "attachmentCommandBytes": 2235,
+      "provenance": "Source-derived arithmetic through pinned fee apportionment/update_taxes/calculate_totals; not an executed Woo fixture."
+    }
+  ]
+}

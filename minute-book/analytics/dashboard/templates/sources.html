@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+{% set have, total = coverage(p) %}
+{% if not present %}
+<section class="sheet">
+  <header class="sheet-head"><div><h2>Coverage</h2>
+    <p class="sheet-sub">{{ have }} of {{ total }} metrics have a real value. Every other metric says why instead of showing zero.</p></div>
+    <span class="kv-value">{{ (100 * have / total)|round|int }}%</span></header>
+  <div class="sheet-body">{{ charts.meter(have, total) }}</div>
+</section>
+{% endif %}
+
+<section class="rules" aria-label="Ground rules">
+  {{ icon('shield') }}
+  <h2>Ground rules</h2>
+  <p>Reporting connections only read. Provider credentials stay on the server, outside the browser and source code. Email work saves as drafts; test sends go only to Resend's test inbox; a real send needs OpenTin owner's approval and the typed word SEND.</p>
+</section>
+
+<div class="conn-grid">
+  {% for s in p.source_health.sources if not (present and s.state == 'not_connected') %}
+  <section class="sheet conn conn-{{ s.state }}">
+    <header>
+      <span class="conn-ico">{{ icon({'ga4': 'users', 'search_console': 'search', 'woocommerce': 'bag', 'email': 'mail', 'catalogue': 'box', 'page_snapshot': 'eye', 'sitemap': 'list', 'change_log': 'calendar'}.get(s.id.value, 'plug')) }}</span>
+      <h3>{{ s.name }}</h3>
+      {% if s.state == 'connected' %}{{ ui.badge('Live', 'good', 'check') }}{% elif s.state == 'manual_import' %}{{ ui.badge('File export', 'accent', 'import') }}{% else %}{{ ui.badge('Needs setup', 'warn', 'alert') }}{% endif %}
+    </header>
+    <p class="conn-detail">{{ s.detail }}</p>
+    <dl class="conn-facts">
+      <dt>Last refreshed</dt><dd>{{ fmt_day(s.last_refreshed) if s.last_refreshed else 'Never' }}</dd>
+      <dt>Feeds</dt><dd>{{ s.feeds|join(', ') }}</dd>
+      {% if s.owner %}<dt>Owner</dt><dd>{{ s.owner }}</dd>{% endif %}
+    </dl>
+    {% if s.unblock and not present %}<p class="conn-next"><b>Next step:</b> {{ s.unblock }}</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+<p class="page-note">"Live" reads straight from the source and refreshes every 10 minutes. "File export" means a file read from disk; it updates when a newer export is dropped in.</p>
+{% endblock %}

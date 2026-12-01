@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band band-2">
+  {{ ui.tile('orders.orders', highlight=true) }}{{ ui.tile('orders.items_per_order') }}
+</section>
+{{ ui.card('orders.orders_trend') }}
+{% endblock %}

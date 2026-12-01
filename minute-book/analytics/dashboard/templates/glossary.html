@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+{% for key, title in section_titles.items() %}
+<section class="sheet">
+  <header class="sheet-head"><div><h2>{{ title }}</h2></div></header>
+  <div class="table-scroll">
+  <table class="data-table glossary-table">
+    <thead><tr><th scope="col">Metric</th><th scope="col">Definition</th><th scope="col">Formula</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for d in glossary_list if section_of(d.path) == key %}
+      {% set m = metric(p, d.path) %}
+      <tr id="{{ d.path }}">
+        <th scope="row">{{ d.name }}<code>{{ d.path }}</code></th>
+        <td>{{ d.definition }}{% if d.caveat %}<span class="caveat">{{ d.caveat }}</span>{% endif %}</td>
+        <td>{{ d.formula }}</td>
+        <td>{{ d.source }}</td>
+        <td>{% if m.status == 'available' %}{{ ui.badge('Has data', 'good', 'check') }}{% else %}<span data-tip="{{ m.reason }}" tabindex="0">{{ ui.badge('No figure', '', 'na') }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

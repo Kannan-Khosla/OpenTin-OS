@@ -1,0 +1,110 @@
+{
+  "name": "Services starter (inquiry -> booking -> delivery)",
+  "version": 1,
+  "_note": "For a studio/agency that sells booked projects. Placeholder copy and business details; replace every [REPLACE] value and get wording approved before go-live. The booking plugin posts booking.created to /webhooks/event with data.start_at (ISO time).",
+  "settings": {
+    "business_name": "[REPLACE] Studio name",
+    "mailing_address": "[REPLACE] Street, City, Province, Postal code",
+    "website": "[REPLACE] https://studio.example",
+    "contact_email": "[REPLACE] hello@studio.example",
+    "from_email": "[REPLACE] Studio name <hello@studio.example>",
+    "reply_to": null,
+    "team_email": "[REPLACE] bookings@studio.example",
+    "booking_url": "[REPLACE] https://studio.example/book",
+    "base_url": "http://127.0.0.1:8765",
+    "footer_reason": "You're getting this because you asked us about a project or booked with us.",
+    "pipelines": {"projects": ["Inquiry", "Quoted", "Booked", "Delivered", "Lost"]},
+    "consent_rules": {"purchase_days": 730, "inquiry_days": 183, "inquiry_forms": ["inquiry"], "woo_optin_meta_key": null}
+  },
+  "templates": {
+    "inquiry_alert": {
+      "kind": "internal",
+      "subject": "New inquiry: {{first_name}} {{last_name}}",
+      "html": "<p>New project inquiry from {{first_name}} {{last_name}} ({{email}}, {{phone}}).</p><p>Answers: {{event.data.answers}}</p><p>Source: {{fields.first_utm_source|direct}}</p>"
+    },
+    "inquiry_autoreply": {
+      "kind": "transactional",
+      "subject": "We got your request, {{first_name|there}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>Thanks for reaching out to {{business.name}}. We've got your project details and will reply within one business day. Ready to lock in a date? <a href=\"{{business.booking_url}}\">Book here</a>.</p>"
+    },
+    "inquiry_followup": {
+      "kind": "marketing",
+      "subject": "Still planning your project?",
+      "html": "<p>Hi {{first_name|there}},</p><p>Just checking in on the project you asked us about. If you'd like to pick a date, <a href=\"{{business.booking_url}}\">here's our calendar</a>, or reply with any questions.</p>"
+    },
+    "booking_confirmed": {
+      "kind": "transactional",
+      "subject": "You're booked: {{event.data.service}}",
+      "html": "<p>Hi {{first_name|there}},</p><p>Your {{event.data.service}} is booked for {{event.data.start_label}}. We'll send a reminder the day before.</p>"
+    },
+    "booking_reminder": {
+      "kind": "transactional",
+      "subject": "Reminder: {{event.data.service}} tomorrow",
+      "html": "<p>Hi {{first_name|there}},</p><p>A reminder that your {{event.data.service}} is on {{event.data.start_label}}. Reply to this email if anything has changed.</p>"
+    },
+    "review_request": {
+      "kind": "marketing",
+      "subject": "How did we do, {{first_name|there}}?",
+      "html": "<p>Hi {{first_name|there}},</p><p>Thanks for working with {{business.name}}. We'd love to hear how the project went. Just reply to this email.</p>"
+    }
+  },
+  "sms_templates": {
+    "booking_reminder_sms": {
+      "kind": "transactional",
+      "body": "Hi {{first_name|there}}, a reminder that your {{event.data.service}} is on {{event.data.start_label}}. Anything changed? Email {{business.contact_email}}."
+    }
+  },
+  "segments": {
+    "open_inquiries": {"name": "Inquired, not booked", "rules": {"all": [{"has_tag": "inquiry"}, {"not": {"has_tag": "booked"}}]}}
+  },
+  "automations": [
+    {
+      "key": "new_inquiry",
+      "name": "New inquiry: pipeline + team alert + auto-reply",
+      "trigger": {"event": "form.submitted", "where": {"field": "data.form", "equals": "inquiry"}},
+      "reentry": "always",
+      "steps": [
+        {"action": "add_tag", "tag": "inquiry"},
+        {"action": "set_stage", "pipeline": "projects", "stage": "Inquiry"},
+        {"action": "notify_team", "template": "inquiry_alert"},
+        {"action": "send_email", "template": "inquiry_autoreply"}
+      ]
+    },
+    {
+      "key": "inquiry_followup",
+      "name": "Follow up 3 days after an inquiry if not booked",
+      "trigger": {"event": "form.submitted", "where": {"field": "data.form", "equals": "inquiry"}},
+      "reentry": {"after_days": 30},
+      "steps": [
+        {"action": "wait", "days": 3},
+        {"action": "exit_if", "condition": {"any": [{"event_since_enrollment": "booking.created"}, {"has_tag": "booked"}]}},
+        {"action": "send_email", "template": "inquiry_followup"}
+      ]
+    },
+    {
+      "key": "booking_flow",
+      "name": "Booking: confirm now, remind 24 h before (email + text)",
+      "trigger": {"event": "booking.created"},
+      "reentry": "always",
+      "steps": [
+        {"action": "add_tag", "tag": "booked"},
+        {"action": "set_stage", "pipeline": "projects", "stage": "Booked"},
+        {"action": "send_email", "template": "booking_confirmed"},
+        {"action": "wait_until", "field": "event.data.start_at", "offset_hours": -24},
+        {"action": "exit_if", "condition": {"event_since_enrollment": "booking.cancelled"}},
+        {"action": "send_email", "template": "booking_reminder"},
+        {"action": "send_sms", "template": "booking_reminder_sms"}
+      ]
+    },
+    {
+      "key": "post_delivery_review",
+      "name": "Review request 3 days after delivery",
+      "trigger": {"event": "deal.stage_changed", "where": {"field": "data.to", "equals": "Delivered"}},
+      "reentry": {"after_days": 90},
+      "steps": [
+        {"action": "wait", "days": 3},
+        {"action": "send_email", "template": "review_request"}
+      ]
+    }
+  ]
+}

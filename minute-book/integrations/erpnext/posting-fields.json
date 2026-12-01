@@ -1,0 +1,83 @@
+{
+  "custom_fields": {
+    "Journal Entry": [
+      {
+        "fieldname": "custom_opentin_posting_key",
+        "label": "OpenTin Posting Key",
+        "fieldtype": "Data",
+        "length": 140,
+        "unique": 1,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      },
+      {
+        "fieldname": "custom_opentin_payload_hash",
+        "label": "OpenTin Payload Hash",
+        "fieldtype": "Data",
+        "length": 64,
+        "unique": 0,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      }
+    ],
+    "Sales Invoice": [
+      {
+        "fieldname": "custom_opentin_posting_key",
+        "label": "OpenTin Posting Key",
+        "fieldtype": "Data",
+        "length": 140,
+        "unique": 1,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      },
+      {
+        "fieldname": "custom_opentin_payload_hash",
+        "label": "OpenTin Payload Hash",
+        "fieldtype": "Data",
+        "length": 64,
+        "unique": 0,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      }
+    ],
+    "Purchase Invoice": [
+      {
+        "fieldname": "custom_opentin_posting_key",
+        "label": "OpenTin Posting Key",
+        "fieldtype": "Data",
+        "length": 140,
+        "unique": 1,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      },
+      {
+        "fieldname": "custom_opentin_payload_hash",
+        "label": "OpenTin Payload Hash",
+        "fieldtype": "Data",
+        "length": 64,
+        "unique": 0,
+        "read_only": 1,
+        "hidden": 1,
+        "no_copy": 1,
+        "set_only_once": 1,
+        "allow_on_submit": 0
+      }
+    ]
+  },
+  "update": false
+}

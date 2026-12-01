@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block content %}
+<section class="band" aria-label="Headline numbers">
+  {% if present %}
+    {% for path, label in [('traffic.users', 'Visitors'), ('traffic.sessions', 'Sessions'), ('seo.clicks', 'Search clicks'), ('seo.impressions', 'Search impressions')] %}{{ ui.tile(path, label, highlight=loop.first) }}{% endfor %}
+  {% else %}
+    {% for t in p.overview.tiles %}{{ ui.tile(t.metric, t.label, highlight=loop.first) }}{% endfor %}
+  {% endif %}
+</section>
+
+<div class="split">
+<div class="stack">
+  {% set trend = metric(p, p.overview.trend) %}
+  {% set legend %}{% if trend.status == 'available' %}<span><b>{{ trend.value|selectattr('value')|list|length }}</b>of {{ trend.value|length }} days had visits</span><span><b>{{ fmt('traffic.sessions', (trend.value|map(attribute='value')|max)) }}</b>on the busiest day</span>{% endif %}{% endset %}
+  {% set marks = [] %}{% for ms in p.seo.milestones %}{% set _ = marks.append((ms.on, ms.title)) %}{% endfor %}
+  {{ ui.card(p.overview.trend, title="Sessions per day", sub="Every visit to opentin.ca, day by day. Dashed lines mark shipped work; hover or use the arrow keys to read a day.", legend=legend, link=("Traffic", href('traffic')), marks=marks) }}
+
+  {{ ui.card('traffic.sessions_by_channel', title='Where visitors come from', sub='Sessions by channel, ranked.', link=('Traffic', href('traffic'))) }}
+</div>
+<div class="stack">
+  {% if not present %}
+  <section class="sheet" id="next-actions">
+    <header class="sheet-head"><div><h2>Next actions</h2>
+      <p class="sheet-sub">Worked out from what's missing, biggest unlock first.</p></div></header>
+    {% set actions = next_actions(p) %}
+    <div class="sheet-body">
+    {% if actions %}
+    <ol class="actions">
+      {% for a in actions[:4] %}
+      <li>
+        <span class="act-n">{{ loop.index }}</span>
+        <p class="act-title">{{ a.title }}{% if a.unlocks %}{{ ui.badge(a.unlocks ~ ' metric' ~ ('' if a.unlocks == 1 else 's'), 'accent') }}{% endif %}</p>
+        <p class="act-detail">{{ a.detail }}</p>
+        {% if a.owner %}<p class="act-owner">Owner: {{ a.owner }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="empty-note">Every source is live. Nothing to fix.</p>{% endif %}
+    </div>
+    <div class="sheet-foot"><span class="muted">{{ actions|length }} open</span><a href="{{ href('sources') }}">All connections {{ icon('chevron-right', 'ico-s') }}</a></div>
+  </section>
+  {% endif %}
+  {% set notes = highlights(p) %}
+  <section class="sheet" id="highlights">
+    <header class="sheet-head"><div><h2>Highlights</h2>
+      <p class="sheet-sub">Read off the numbers on this page. Nothing is said about data that isn't there.</p></div></header>
+    <div class="sheet-body">
+    {% if notes %}<ul class="highlights">{% for n in notes %}<li>{{ icon('trend') }}<span>{{ n }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="empty-note">Highlights appear once two periods of data can be compared.</p>{% endif %}
+    </div>
+  </section>
+</div>
+</div>
+
+<div class="halves">
+  {% if not present %}
+  <section class="sheet" id="setup">
+    {% set steps = setup_steps(p) %}
+    {% set done = steps|selectattr('state', 'equalto', 'done')|list|length %}
+    {% set partial = steps|selectattr('state', 'equalto', 'partial')|list|length %}
+    {% set pending = steps|selectattr('state', 'equalto', 'pending')|list|length %}
+    <header class="sheet-head"><div><h2>Setup progress</h2>
+      <p class="sheet-sub">{{ done }} of {{ steps|length }} live{% if pending %}, {{ pending }} connected with one step left{% endif %}{% if partial %}, {{ partial }} from file exports{% endif %}. Worked out from the connections; nothing is ticked by hand.</p></div></header>
+    <div class="sheet-body">
+      {{ charts.meter(done * 2 + partial + pending, steps|length * 2) }}
+      <ul class="steps">
+        {% for s in steps %}
+        <li class="step step-{{ s.state }}">
+          <span class="step-mark">{% if s.state == 'done' %}{{ icon('check-circle') }}{% elif s.state in ('partial', 'pending') %}{{ icon('import') }}{% else %}<span class="step-ring"></span>{% endif %}</span>
+          <span><strong>{{ s.title }}</strong><span class="step-detail">{{ s.detail }}</span></span>
+          {{ ui.badge({'done': 'Live', 'partial': 'File export', 'pending': 'One step left', 'todo': 'Not yet'}[s.state], {'done': 'good', 'partial': 'accent', 'pending': 'warn', 'todo': ''}[s.state]) }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+  <section class="sheet" id="seo-progress">
+    <header class="sheet-head"><div><h2>SEO work shipped</h2>
+      <p class="sheet-sub">What changed on the live pages, measured from page captures.</p></div></header>
+    <div class="sheet-body">
+    <dl class="kv">
+      {% for path in ['seo.description_words_after', 'seo.meta_chars_after', 'seo.homepage_crawlable_words', 'seo.sitemap_urls', 'seo.clicks'] %}
+      {% set m = metric(p, path) %}
+      {% if not (present and m.status != 'available') %}
+      <div><dt>{{ glossary[path].name }} {{ ui.info(path) }}</dt>
+        <dd>{% if m.status == 'available' %}<span class="kv-value">{{ fmt(path, m.value) }}</span>{% else %}<span class="na-pill">{{ icon('na') }} {{ m.summary }}</span>{% endif %}</dd></div>
+      {% endif %}
+      {% endfor %}
+    </dl>
+    </div>
+    <div class="sheet-foot"><span class="muted">Captured from opentin.ca</span><a href="{{ href('seo') }}">Search {{ icon('chevron-right', 'ico-s') }}</a></div>
+  </section>
+</div>
+
+<section class="sheet">
+  <header class="sheet-head"><div><h2>Timeline</h2><p class="sheet-sub">Shipped work, newest first. Read results against these dates: each change needs weeks to show in search.</p></div></header>
+  <div class="sheet-body">{{ ui.milestones(p.seo.milestones, 6) }}</div>
+  <div class="sheet-foot"><span class="muted">{{ p.seo.milestones|length }} changes recorded</span><a href="{{ href('seo', anchor='timeline') }}">Full timeline {{ icon('chevron-right', 'ico-s') }}</a></div>
+</section>
+{% endblock %}
