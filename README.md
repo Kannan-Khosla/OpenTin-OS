@@ -37,11 +37,10 @@ npm --prefix "Opentin Inventory/frontend" ci
 Configure a new local workspace. The generated settings key must be retained for subsequent starts of that workspace; do not regenerate it over an existing database.
 
 ```bash
-unset DATABASE_URL DYNO
+unset DATABASE_URL DYNO MINUTE_BOOK_PUBLIC_ORIGIN
 export OPENTIN_PYTHON="$PWD/.venv/bin/python"
 export OPENTIN_GST_PYTHON="$OPENTIN_PYTHON"
 export MINUTE_BOOK_DATA_DIR="$PWD/.local-data"
-export MINUTE_BOOK_PUBLIC_ORIGIN="http://127.0.0.1:4383"
 export PORT=4383
 export MINUTE_BOOK_SETTINGS_KEY="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64"))')"
 export MINUTE_BOOK_SETUP_TOKEN="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')"
@@ -81,12 +80,23 @@ After dependency installation and the combined build, run these from the reposit
 ```bash
 npm --prefix minute-book test
 npm --prefix "Opentin Inventory/frontend" test -- --run
-(cd "Opentin Inventory/backend" && "$OPENTIN_PYTHON" -m pytest -q)
+(cd "Opentin Inventory/backend" && "$OPENTIN_PYTHON" -m pytest -q --ignore=tests/test_postgres_import_ownership.py --ignore=tests/test_postgres_item_import_lifecycle.py)
 (cd minute-book/analytics && "$OPENTIN_PYTHON" -m pytest -q)
 (cd minute-book/crm && "$OPENTIN_PYTHON" -m unittest discover -s tests -t .)
 ```
 
 Tests use invented fixtures. CRM's starter snapshots contain configuration/templates only and are needed by its original tests; they are excluded from Heroku release staging. Optional PostgreSQL/native-provider tests require separately configured disposable local fixtures. Some original Analytics private-evidence cases intentionally skip because their private source exports are not distributed. Do not substitute client records or production credentials into tests.
+
+The two ownership/lifecycle PostgreSQL suites intentionally require `OPENTIN_OWNERSHIP_POSTGRES_URL` to identify a disposable loopback cluster. Run them separately with that opt-in; they create and remove uniquely owned schemas. Standalone concurrency tests use `OPENTIN_TEST_POSTGRES_URL` pointing at a separately migrated local test database. The checkout PostgreSQL cases additionally require `B1_TEST_POSTGRES=1` and an owned `OPENTIN_CHECKOUT_TEST_DATABASE_URL` database whose name begins `opentin_wcpay_local_`. Read the guards in those test modules before configuring these values; never point them at a production database.
+
+For the combined UI acceptance suite, start an isolated local instance, set `OPENTIN_E2E_OS_LOCAL=1`, `OPENTIN_E2E_OS_URL`, `OPENTIN_E2E_OS_USERNAME` and `OPENTIN_E2E_OS_PASSWORD` in your shell, then run:
+
+```bash
+cd "Opentin Inventory/frontend"
+npx playwright test e2e/os-responsive.spec.js --browser=all
+```
+
+This suite accepts localhost only, blocks external browser requests, exercises five viewport sizes and uses synthetic local entries. Browser engines must already be installed for Playwright. It does not deploy or enable provider writes. OpenTin workflow forms use inline panels with normal page scrolling; browser-level discard warnings still protect unsaved work.
 
 ## Configuration and deployment
 

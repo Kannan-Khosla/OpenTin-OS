@@ -8,6 +8,18 @@ import { createGstIntakeJobs } from '../server/gst-intake-jobs.mjs';
 const actor={id:'synthetic-owner',role:'owner'},fileId='synthetic-file',scope='synthetic-job-restart';
 const gst={get:async()=>({file:{status:'draft',revision:1}})};
 const hash=value=>createHash('sha256').update(value).digest('hex');
+test('independent in-memory apps cannot remove each other\'s private GST workspace', async t => {
+ const {createApp}=await import('../server/index.mjs');
+ const directory=await mkdtemp(join(tmpdir(),'gst-memory-isolation-'));
+ const apps=[];
+ t.after(async()=>{for(const app of apps)await app.close();await rm(directory,{recursive:true,force:true});});
+ for(let i=0;i<2;i++)apps.push(await createApp({dbPath:':memory:',seed:false,gstIntakeTemporaryRoot:directory}));
+ assert.equal((await readdir(directory)).length,2,'Separate memory databases need separate upload scopes.');
+ await apps[0].close();
+ assert.equal((await readdir(directory)).length,1,'Closing one app must preserve the other app\'s directory.');
+ await apps[1].close();
+ assert.deepEqual(await readdir(directory),[]);
+});
 test('startup removes only marked dead-process orphan jobs within its own private root',async t=>{
  const directory=await mkdtemp(join(tmpdir(),'gst-orphan-test-')),root=join(directory,`opentin-gst-intake-${hash(scope).slice(0,24)}`);
  t.after(()=>rm(directory,{recursive:true,force:true}));await mkdir(root,{mode:0o700});

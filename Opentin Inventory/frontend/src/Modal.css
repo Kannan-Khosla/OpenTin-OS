@@ -14,7 +14,7 @@ dialog.opentin-modal {
 dialog.opentin-modal:not([open]) { display: none; }
 .app-shell dialog.opentin-modal { background: rgb(15 38 59 / 48%); }
 dialog.opentin-modal::backdrop { background: transparent; }
-body:has(dialog.opentin-modal[open]) { overflow: hidden; }
+body:has(dialog.opentin-modal:modal) { overflow: hidden; }
 
 dialog.opentin-modal :is(.field, .form-field) { min-width: 0; }
 dialog.opentin-modal :is(input, select, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }

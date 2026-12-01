@@ -1,0 +1,1320 @@
+PRODUCT SYSTEM AUDIT
+Report schema version: 1.0
+
+=== 01. AUDIT METADATA ===
+Project: OpenTin OS
+Repository root: source checkout OpenTin-OS
+Audit timestamp: 2026-12-01T02:43:10+00:00
+Audit mode: Full Baseline with authorized TDD remediation
+Branch: codex/responsive-e2e-hardening
+Baseline: 5ab0aeb7ebdee5b92f6df117d1052fe8a11c69e3
+Dirty working tree: expected audit/fix changes from that baseline
+Requested scope: whole local product, mobile/desktop, workflow panels, overflow, backend and frontend regression.
+Inspected scope: five workspaces, shared authentication/navigation, selected gateway and money/stock/import invariants, runnable screens and established suites.
+Uninspected scope: every line/branch, real hardware, live providers, production infrastructure and load.
+Instruction sources: user request; applicable AGENTS.md; audit-product-system; senior frontend/backend; TDD; browser testing; Ponytail; current README/contracts.
+Specialist method: five independent read-only role reviews (program, backend, frontend, QA, database), then parent browser testing and authorized fixes. One final review of the actual change found SYS-003 before handoff.
+Report schema version: 1.0
+
+=== 02. CURRENT EXECUTIVE SUMMARY ===
+Thirteen confirmed findings/requirements were addressed, including the pending-save regression found during review. The local app passes the recorded responsive and functional checks. This is not live-provider or production certification. Real financial/provider operations remain disabled.
+
+=== 03. CURRENT HEALTH SNAPSHOT ===
+Local rendering/workflows: verified within the matrix below. Core backend and integrity checks: passing in the stated environments. Shared login/logout: passing. Secrets/client data: excluded. Live readiness: requires separate credentials, provider acceptance, operational sizing and deployment authorization.
+
+=== 04. RELEASE RECOMMENDATION ===
+RELEASE ONLY AFTER LISTED BLOCKERS
+The local build is ready for client review based on this evidence. Live financial release remains gated by the previously deferred provider credentials and live acceptance, backup/restore/operational approval and deployment verification. No current confirmed P0/P1 code defect remains open in the inspected scope.
+
+=== 05. CRITICAL FINDINGS ===
+Open P0: 0. Open confirmed P1: 0. Resolved P1: BE-001, DB-001 and SYS-003. This count describes inspected evidence, not proof that untested software has no defects.
+
+=== 06. CROSS-ROLE CONSENSUS ===
+Role reviews agreed on shared access and fail-closed provider guards. The database review found no additional confirmed invariant failure in its scoped write/import traces. Product and backend independently found BE-001. The frontend reviewer corrected an initial suspicion about an unused legacy ImportModal; only the reachable location-import path was fixed.
+
+=== 07. RECOMMENDED IMPROVEMENT ORDER ===
+1. Keep provider writes disabled and client data local.
+2. Fix startup, schema repetition and pending-write safety.
+3. Correct API recovery, preview binding and dirty-state/focus behavior.
+4. Align inline workflows, shared theme and truthful reporting.
+5. Verify source-only handoff and perform live acceptance separately when authorized.
+
+=== 08. PRODUCT REQUIREMENTS AND CONSTRAINTS ===
+One Heroku-bound product with Minute Book/Ledger, Inventory, Accounting/GST, Analytics and CRM. Shared staff access. Pathworks dark visual authority. Work locally. No client receipt folder access/uploads, real financial transactions, provider writes, Heroku changes or unrelated-app changes. No new taxonomy/reporting/provider features were added. Browser-level discard warnings and transient navigation menus remain; workflow forms are nonmodal inline panels.
+
+=== 09. SYSTEM AND WORKFLOW MAP ===
+Public Node supervisor/gateway owns staff sessions and Books. Private FastAPI Inventory owns audited stock and operational workflows. Private Analytics/CRM service uses distinct persistence boundaries. Accounting/GST remain behind shared authorization. Provider connections and writes require separate backend opt-ins. Critical local journeys: login -> traverse -> view/edit -> validate -> save -> reload -> sign out; expense retry; cash count; import-preview binding; stock/capture handoff; report navigation and migration repeatability.
+
+=== 10. OPEN FINDINGS REGISTER ===
+No unresolved confirmed finding from this run. Deferred live provider setup/acceptance is a known requirement and is not presented as a completed connection. See limitations for uncovered scope.
+
+=== 11. RESOLVED AND CLOSED FINDINGS REGISTER ===
+BE-001 | Documented local HTTP setup was rejected | DEFECT | RESOLVED | P1 | CONFIRMED | Backend | 2026-12-01T02:43:10+00:00
+DB-001 | Standalone PostgreSQL migrations failed on repetition | DEFECT | RESOLVED | P1 | CONFIRMED | Database | 2026-12-01T02:43:10+00:00
+BE-002 | Independent memory apps shared temporary GST directories | DEFECT | RESOLVED | P2 | CONFIRMED | Backend/QA | 2026-12-01T02:43:10+00:00
+FE-001 | Malformed semantic theme variables | DEFECT | RESOLVED | P2 | CONFIRMED | Frontend | 2026-12-01T02:43:10+00:00
+FE-002 | Location preview could belong to another file | DEFECT | RESOLVED | P2 | CONFIRMED | Frontend | 2026-12-01T02:43:10+00:00
+FE-003 | Allocation-menu Escape lost keyboard focus | DEFECT | RESOLVED | P2 | CONFIRMED | Frontend | 2026-12-01T02:43:10+00:00
+QA-001 | Filters, saved counts and cancelled forms appeared unsaved | DEFECT | RESOLVED | P2 | CONFIRMED | Frontend/QA | 2026-12-01T02:43:10+00:00
+QA-002 | Non-JSON failures bypassed API recovery | DEFECT | RESOLVED | P2 | CONFIRMED | Frontend/QA | 2026-12-01T02:43:10+00:00
+PM-001 | Unavailable reporting was described as no store payments | DEFECT | RESOLVED | P2 | CONFIRMED | Product | 2026-12-01T02:43:10+00:00
+PM-002 | ERPNext schema documentation link was machine-specific | DEFECT | RESOLVED | P3 | CONFIRMED | Product | 2026-12-01T02:43:10+00:00
+SYS-001 | Developer location CSV was missing from the handoff | DEFECT | RESOLVED | P2 | CONFIRMED | QA | 2026-12-01T02:43:10+00:00
+SYS-002 | Workflow popup forms did not match the requested UI contract | GAP | RESOLVED | P2 | CONFIRMED | Frontend | 2026-12-01T02:43:10+00:00
+SYS-003 | Inline conversion initially exposed a pending-save navigation race | DEFECT | RESOLVED | P1 | CONFIRMED | Frontend/QA | 2026-12-01T02:43:10+00:00
+
+=== 12. CURRENT PROGRAM MANAGER REVIEW ===
+FINDING: PM-001
+TITLE: Unavailable reporting was described as no store payments
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Product
+EFFORT: XS
+AFFECTED AREAS: minute-book/analytics/dashboard/insights.py; templates/base.html; tests/test_insights.py
+
+PLAIN-LANGUAGE SUMMARY:
+Missing sales metrics were being interpreted as proof that the store did not take payments.
+
+WHY THIS MATTERS:
+A client could mistake a disconnected reporting source for a statement about business activity.
+
+IF NOT FIXED:
+A client could mistake a disconnected reporting source for a statement about business activity.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Describe the reporting connection and keep missing figures unavailable.
+
+TECHNICAL DETAILS:
+Missing sales metrics were being interpreted as proof that the store did not take payments. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/analytics/dashboard/insights.py; templates/base.html; tests/test_insights.py. Reproduction and verification: Three regressions cover revenue, orders and customers while preserving summaries for available data.
+
+TECHNICAL REMEDIATION:
+Describe the reporting connection and keep missing figures unavailable.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Three regressions cover revenue, orders and customers while preserving summaries for available data.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: PM-002
+TITLE: ERPNext schema documentation link was machine-specific
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P3
+CONFIDENCE: CONFIRMED
+OWNER: Product
+EFFORT: XS
+AFFECTED AREAS: minute-book/PRODUCTION_CONNECTORS.md
+
+PLAIN-LANGUAGE SUMMARY:
+The required schema link pointed at the original author's home directory.
+
+WHY THIS MATTERS:
+The link broke on GitHub and another developer's machine.
+
+IF NOT FIXED:
+The link broke on GitHub and another developer's machine.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Link to the bundled relative schema file.
+
+TECHNICAL DETAILS:
+The required schema link pointed at the original author's home directory. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/PRODUCTION_CONNECTORS.md. Reproduction and verification: The target integrations/erpnext/posting-fields.json exists in the source checkout.
+
+TECHNICAL REMEDIATION:
+Link to the bundled relative schema file.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The target integrations/erpnext/posting-fields.json exists in the source checkout.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+Product review limit: the existing Analytics sales connector remains unimplemented; this audit did not add it. Existing future/placeholder features are not redefined as completed business capabilities.
+
+=== 13. CURRENT BACKEND ENGINEERING REVIEW ===
+FINDING: BE-001
+TITLE: Documented local HTTP setup was rejected
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Backend
+EFFORT: XS
+AFFECTED AREAS: README.md; minute-book/server/index.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+The handoff setup guide supplied an HTTP public origin that the server correctly rejects.
+
+WHY THIS MATTERS:
+A colleague following the guide could not start the combined app.
+
+IF NOT FIXED:
+A colleague following the guide could not start the combined app.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Unset the optional public origin for local HTTP and retain the hosted HTTPS requirement.
+
+TECHNICAL DETAILS:
+The handoff setup guide supplied an HTTP public origin that the server correctly rejects. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+README.md; minute-book/server/index.mjs. Reproduction and verification: The isolated supervisor starts with the corrected environment; shared sign-in and all workspace routes pass browser acceptance.
+
+TECHNICAL REMEDIATION:
+Unset the optional public origin for local HTTP and retain the hosted HTTPS requirement.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The isolated supervisor starts with the corrected environment; shared sign-in and all workspace routes pass browser acceptance.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: BE-002
+TITLE: Independent memory apps shared temporary GST directories
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Backend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/server/index.mjs; tests/gst-intake-jobs.test.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+Separate in-memory app instances used the same temporary upload scope, so one could remove the empty directory while another started.
+
+WHY THIS MATTERS:
+Parallel local app fixtures could fail startup or lose their temporary workspace even though their databases were unrelated.
+
+IF NOT FIXED:
+Parallel local app fixtures could fail startup or lose their temporary workspace even though their databases were unrelated.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Give each actual in-memory app a unique upload scope while preserving stable disk/PostgreSQL scopes and complete private-byte cleanup.
+
+TECHNICAL DETAILS:
+Separate in-memory app instances used the same temporary upload scope, so one could remove the empty directory while another started. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/server/index.mjs; tests/gst-intake-jobs.test.mjs. Reproduction and verification: A deterministic two-app regression failed before the change and passed afterward; GST cleanup/orphan/permission/capacity tests and the complete Books suite pass.
+
+TECHNICAL REMEDIATION:
+Give each actual in-memory app a unique upload scope while preserving stable disk/PostgreSQL scopes and complete private-byte cleanup.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A deterministic two-app regression failed before the change and passed afterward; GST cleanup/orphan/permission/capacity tests and the complete Books suite pass.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+Backend role additionally inspected session/CSRF/signed gateway and disabled-integration boundaries without finding another confirmed bypass. Full domain, production concurrency/load and provider correctness require their own evidence.
+
+=== 14. CURRENT FRONTEND ENGINEERING REVIEW ===
+FINDING: FE-001
+TITLE: Malformed semantic theme variables
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.css; MobileCodeScanner.css; theme.test.js
+
+PLAIN-LANGUAGE SUMMARY:
+Seventy-one nested or damaged variable references made browsers discard text, border or surface declarations.
+
+WHY THIS MATTERS:
+Uncovered controls and scanners could fall back to inconsistent or unreadable colors.
+
+IF NOT FIXED:
+Uncovered controls and scanners could fall back to inconsistent or unreadable colors.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Use valid shared semantic variables and preserve a syntax regression guard.
+
+TECHNICAL DETAILS:
+Seventy-one nested or damaged variable references made browsers discard text, border or surface declarations. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.css; MobileCodeScanner.css; theme.test.js. Reproduction and verification: The CSS regression failed before normalization and passed afterward; five viewport sizes render in the shared dark theme.
+
+TECHNICAL REMEDIATION:
+Use valid shared semantic variables and preserve a syntax regression guard.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The CSS regression failed before normalization and passed afterward; five viewport sizes render in the shared dark theme.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: FE-002
+TITLE: Location preview could belong to another file
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.jsx: LocationImportModal; App.test.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+A slow preview for one CSV could reappear after a different CSV was selected.
+
+WHY THIS MATTERS:
+Staff could approve a preview that did not describe the file being imported.
+
+IF NOT FIXED:
+Staff could approve a preview that did not describe the file being imported.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Freeze file selection and dismissal during preview/commit; invalidate previews after a later file change.
+
+TECHNICAL DETAILS:
+A slow preview for one CSV could reappear after a different CSV was selected. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.jsx: LocationImportModal; App.test.jsx. Reproduction and verification: A deferred preview regression proves the selected file stays fixed in flight and changing it afterward requires a new preview.
+
+TECHNICAL REMEDIATION:
+Freeze file selection and dismissal during preview/commit; invalidate previews after a later file change.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A deferred preview regression proves the selected file stays fixed in flight and changing it afterward requires a new preview.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: FE-003
+TITLE: Allocation-menu Escape lost keyboard focus
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.jsx: AllocationExceptionActions; App.test.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+Closing an allocation action menu with Escape removed its focused item without restoring the trigger.
+
+WHY THIS MATTERS:
+Keyboard users lost their place in a stock workflow.
+
+IF NOT FIXED:
+Keyboard users lost their place in a stock workflow.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Return focus to the action trigger when Escape closes its menu.
+
+TECHNICAL DETAILS:
+Closing an allocation action menu with Escape removed its focused item without restoring the trigger. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.jsx: AllocationExceptionActions; App.test.jsx. Reproduction and verification: The regression focuses the menu item, presses Escape and verifies focus on the original trigger.
+
+TECHNICAL REMEDIATION:
+Return focus to the action trigger when Escape closes its menu.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The regression focuses the menu item, presses Escape and verifies focus on the original trigger.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-002
+TITLE: Workflow popup forms did not match the requested UI contract
+TYPE: GAP
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/Dialogs.jsx; src/os/PathworksTheme.css; Inventory frontend/src/Modal.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+The user requested workflow forms without blocking modal overlays.
+
+WHY THIS MATTERS:
+Popup forms constrained small screens and created a second visual interaction pattern.
+
+IF NOT FIXED:
+Popup forms constrained small screens and created a second visual interaction pattern.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Render Books and integrated Inventory workflows as inline nonmodal panels with normal scrolling, labelled headings, Escape/cancel support and restored focus.
+
+TECHNICAL DETAILS:
+The user requested workflow forms without blocking modal overlays. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/Dialogs.jsx; src/os/PathworksTheme.css; Inventory frontend/src/Modal.jsx. Reproduction and verification: Browser checks verify zero native modal layers for these forms, placement inside main content, draft protection and short mobile-screen expense entry.
+
+TECHNICAL REMEDIATION:
+Render Books and integrated Inventory workflows as inline nonmodal panels with normal scrolling, labelled headings, Escape/cancel support and restored focus.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Browser checks verify zero native modal layers for these forms, placement inside main content, draft protection and short mobile-screen expense entry.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-003
+TITLE: Inline conversion initially exposed a pending-save navigation race
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/os/usePendingWorkflow.js; Workspace.jsx; Dialogs.jsx; Inventory Modal.jsx/App.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+The branch initially allowed background navigation during a pending inline save; its late completion could close a newer draft.
+
+WHY THIS MATTERS:
+An in-flight write could produce confusing completion and discard a newly entered draft.
+
+IF NOT FIXED:
+An in-flight write could produce confusing completion and discard a newly entered draft.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Keep background controls inert while the mutation is pending, reject route changes, preserve unload protection and restore interaction after completion.
+
+TECHNICAL DETAILS:
+The branch initially allowed background navigation during a pending inline save; its late completion could close a newer draft. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/os/usePendingWorkflow.js; Workspace.jsx; Dialogs.jsx; Inventory Modal.jsx/App.jsx. Reproduction and verification: An independently identified race was reproduced with a delayed local response; the regression verifies background locking, hash rejection, successful settlement and a clean next draft in all three engines.
+
+TECHNICAL REMEDIATION:
+Keep background controls inert while the mutation is pending, reject route changes, preserve unload protection and restore interaction after completion.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+An independently identified race was reproduced with a delayed local response; the regression verifies background locking, hash rejection, successful settlement and a clean next draft in all three engines.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+
+=== 15. CURRENT QA AND TEST REVIEW ===
+FINDING: QA-001
+TITLE: Filters, saved counts and cancelled forms appeared unsaved
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/Workspace.jsx; Records.jsx; App.jsx; e2e/os-responsive.spec.js
+
+PLAIN-LANGUAGE SUMMARY:
+The broad dirty flag treated report queries and removed cash forms as unsaved business drafts.
+
+WHY THIS MATTERS:
+Routine navigation showed misleading discard warnings and obscured genuine draft protection.
+
+IF NOT FIXED:
+Routine navigation showed misleading discard warnings and obscured genuine draft protection.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Exempt report filters, clear confirmed cash saves and track only connected dirty forms alongside explicit workflow flags.
+
+TECHNICAL DETAILS:
+The broad dirty flag treated report queries and removed cash forms as unsaved business drafts. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/Workspace.jsx; Records.jsx; App.jsx; e2e/os-responsive.spec.js. Reproduction and verification: Browser tests verify report navigation, saved and cancelled zero-cash counts, retained drafts after cancelled navigation and clean new panels.
+
+TECHNICAL REMEDIATION:
+Exempt report filters, clear confirmed cash saves and track only connected dirty forms alongside explicit workflow flags.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Browser tests verify report navigation, saved and cancelled zero-cash counts, retained drafts after cancelled navigation and clean new panels.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: QA-002
+TITLE: Non-JSON failures bypassed API recovery
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/ledger.js; tests/frontend-api.test.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+An HTML or empty error response threw during JSON parsing before its status or session-expiration handling ran.
+
+WHY THIS MATTERS:
+A gateway failure showed parser text and an unauthorized response could miss sign-in recovery.
+
+IF NOT FIXED:
+A gateway failure showed parser text and an unauthorized response could miss sign-in recovery.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Dispatch expiration before parsing, preserve HTTP status, keep reconciliation metadata and show safe recovery text.
+
+TECHNICAL DETAILS:
+An HTML or empty error response threw during JSON parsing before its status or session-expiration handling ran. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/ledger.js; tests/frontend-api.test.mjs. Reproduction and verification: Six API tests cover HTML 502/401, empty 503, structured 409, rejected sign-in and malformed successful JSON; browser fixtures verify preserved input and a successful backend retry.
+
+TECHNICAL REMEDIATION:
+Dispatch expiration before parsing, preserve HTTP status, keep reconciliation metadata and show safe recovery text.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Six API tests cover HTML 502/401, empty 503, structured 409, rejected sign-in and malformed successful JSON; browser fixtures verify preserved input and a successful backend retry.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-001
+TITLE: Developer location CSV was missing from the handoff
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: QA
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/docs/csv-reference/sample-locations-import.csv; backend/tests/test_locations_api.py
+
+PLAIN-LANGUAGE SUMMARY:
+The source export omitted a synthetic sample needed by an existing location-import regression.
+
+WHY THIS MATTERS:
+The otherwise valid backend suite failed on a missing file.
+
+IF NOT FIXED:
+The otherwise valid backend suite failed on a missing file.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Include only the known developer sample, keeping client imports excluded.
+
+TECHNICAL DETAILS:
+The source export omitted a synthetic sample needed by an existing location-import regression. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/docs/csv-reference/sample-locations-import.csv; backend/tests/test_locations_api.py. Reproduction and verification: The existing sample-preview/commit test and the ordinary full backend suite now pass.
+
+TECHNICAL REMEDIATION:
+Include only the known developer sample, keeping client imports excluded.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The existing sample-preview/commit test and the ordinary full backend suite now pass.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+
+=== 16. CURRENT DATABASE AND DATA REVIEW ===
+FINDING: DB-001
+TITLE: Standalone PostgreSQL migrations failed on repetition
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Database
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/backend/alembic/env.py; backend/tests/test_postgres_concurrency.py
+
+PLAIN-LANGUAGE SUMMARY:
+A second upgrade attempted to recreate an existing migration-version table.
+
+WHY THIS MATTERS:
+Repeated local/standalone release preparation could fail despite an already current schema.
+
+IF NOT FIXED:
+Repeated local/standalone release preparation could fail despite an already current schema.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Normalize an empty schema name to None; retain explicit nonempty OS schemas.
+
+TECHNICAL DETAILS:
+A second upgrade attempted to recreate an existing migration-version table. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/backend/alembic/env.py; backend/tests/test_postgres_concurrency.py. Reproduction and verification: A new real PostgreSQL regression failed with DuplicateTable before the fix and passed two upgrades after it; the existing nonempty OS-schema repeat test also passed.
+
+TECHNICAL REMEDIATION:
+Normalize an empty schema name to None; retain explicit nonempty OS schemas.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A new real PostgreSQL regression failed with DuplicateTable before the fix and passed two upgrades after it; the existing nonempty OS-schema repeat test also passed.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+Database review covered idempotent ledger writes, inventory serialization, stored import ownership/file digest, stale-row checks and recovery tests. Query plans and every historical schema were not reviewed.
+
+=== 17. CROSS-CUTTING RISKS AND OPPORTUNITIES ===
+No dependency upgrades or additional service/framework added. Remaining performance signal: existing large Inventory chunks above 500 kB; this work does not certify low-end-device startup or Heroku capacity. Input data remains backend validated; client controls are usability protection, not authorization.
+
+=== 18. TEST AND VALIDATION EVIDENCE ===
+Combined production build: passed. Final source is tested locally, not deployed.
+Browser acceptance: 840 passed, zero failures/flaky/skipped; Chromium, Firefox and WebKit. 54 routes x 5 viewports x 3 engines = 810 page cases, plus 30 workflow/auth cases. Viewports: 320x640, 390x844, 768x1024, 1024x768, 1440x900; expense workflow additionally uses 320x480.
+Books: 540 passed, 17 optional/environment cases skipped (557 total).
+Inventory frontend: 302 passed across 16 files.
+Inventory ordinary backend: 1815 passed, 55 skipped; PostgreSQL ownership/lifecycle modules run separately with explicit fixture opt-ins.
+PostgreSQL: the separate ownership/lifecycle run completed its required cases in owned schemas; a broader run reported 205 passed after setup. Final concurrency/native-shaped handoff subset: 38 passed, 10 intentional engine-condition skips. Existing nonempty OS-schema repeated migration: 1 passed. New standalone repeated migration failed before normalization and passed afterward.
+Analytics: 317 passed, 8 skipped. CRM: 158 passed, 1 optional PostgreSQL case skipped.
+Initial failures are retained in local logs: absent opt-in PostgreSQL configuration, a missing synthetic location sample, a repeat-migration defect and the demonstrated UI regressions. Tests were corrected or rerun against the correct fixtures; none of those initial failures are silently counted as passes.
+One frontend test attempt overlapped a build that reinstalls dependencies and failed before collecting tests; the final run was performed after the build completed. WebKit route-level error injection was not reliable, so client failure handling uses a deterministic local fetch fixture with an invocation assertion; the successful retry and persistence use the actual local backend.
+No new runtime dependencies, real provider requests, customer documents, real transactions or deployments.
+
+
+Final loaded-state verification (2026-12-01T02:50:01+00:00): 840 browser cases passed again after explicitly waiting for visible loading/busy indicators to settle before layout measurements. Final Books suite: 540 passed, 17 skipped. Final Inventory frontend: 302 passed. No page rendering exceptions or global horizontal overflow in the recorded matrix.
+
+=== 19. COVERAGE, LIMITATIONS, AND BLIND SPOTS ===
+No physical phone/tablet, device camera/NFC/scanner calibration, actual Safari application, browser print certification, assistive-technology certification, load/soak test, production HTTPS/session acceptance or real WooPayments/ERPNext acceptance. WebKit is an automated engine check, not an actual iPhone. Historical private-evidence Analytics cases stay skipped. Optional environments not enabled are reported as skips. The exact public provider/CRA operational integrations are not certified by this audit. No claim that every button, code path or real-world failure has been proven.
+
+=== 20. AUDIT SELF-IMPROVEMENT ===
+The earlier empty-page matrix was useful but insufficient for pending writes and populated flows. This run added saved records, failure/retry, cancel/navigation, independent caller checks and cross-engine coverage. A reviewer disproved an unused-code import suspicion; it was excluded. The inline conversion exposed SYS-003, caught by final independent review and protected with a deferred-response test. Test-runner/build dependency mutation was separated for the final run.
+PROPOSED SKILL IMPROVEMENTS
+No skill changes made. Retain the combined browser suite and test in-flight writes whenever interaction becomes nonblocking.
+
+=== 21. NEXT AUDIT PLAN ===
+Next authorized live phase: connect the dedicated client providers, run controlled acceptance with transactions enabled only by explicit authorization, verify operational restore/reconciliation and Heroku resource/HTTPS behavior. Keep future feature development separate from defect remediation. Recheck nested workflow removal, print output and physical devices during release acceptance.
+
+=== 22. COMPLETE APPEND-ONLY AUDIT RUN HISTORY ===
+--- AUDIT RUN: 2026-12-01T02:43:10+00:00 ---
+Full baseline + authorized local remediation.
+Combined production build: passed. Final source is tested locally, not deployed.
+Browser acceptance: 840 passed, zero failures/flaky/skipped; Chromium, Firefox and WebKit. 54 routes x 5 viewports x 3 engines = 810 page cases, plus 30 workflow/auth cases. Viewports: 320x640, 390x844, 768x1024, 1024x768, 1440x900; expense workflow additionally uses 320x480.
+Books: 540 passed, 17 optional/environment cases skipped (557 total).
+Inventory frontend: 302 passed across 16 files.
+Inventory ordinary backend: 1815 passed, 55 skipped; PostgreSQL ownership/lifecycle modules run separately with explicit fixture opt-ins.
+PostgreSQL: the separate ownership/lifecycle run completed its required cases in owned schemas; a broader run reported 205 passed after setup. Final concurrency/native-shaped handoff subset: 38 passed, 10 intentional engine-condition skips. Existing nonempty OS-schema repeated migration: 1 passed. New standalone repeated migration failed before normalization and passed afterward.
+Analytics: 317 passed, 8 skipped. CRM: 158 passed, 1 optional PostgreSQL case skipped.
+Initial failures are retained in local logs: absent opt-in PostgreSQL configuration, a missing synthetic location sample, a repeat-migration defect and the demonstrated UI regressions. Tests were corrected or rerun against the correct fixtures; none of those initial failures are silently counted as passes.
+One frontend test attempt overlapped a build that reinstalls dependencies and failed before collecting tests; the final run was performed after the build completed. WebKit route-level error injection was not reliable, so client failure handling uses a deterministic local fetch fixture with an invocation assertion; the successful retry and persistence use the actual local backend.
+No new runtime dependencies, real provider requests, customer documents, real transactions or deployments.
+
+Complete resolved-finding snapshot:
+FINDING: BE-001
+TITLE: Documented local HTTP setup was rejected
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Backend
+EFFORT: XS
+AFFECTED AREAS: README.md; minute-book/server/index.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+The handoff setup guide supplied an HTTP public origin that the server correctly rejects.
+
+WHY THIS MATTERS:
+A colleague following the guide could not start the combined app.
+
+IF NOT FIXED:
+A colleague following the guide could not start the combined app.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Unset the optional public origin for local HTTP and retain the hosted HTTPS requirement.
+
+TECHNICAL DETAILS:
+The handoff setup guide supplied an HTTP public origin that the server correctly rejects. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+README.md; minute-book/server/index.mjs. Reproduction and verification: The isolated supervisor starts with the corrected environment; shared sign-in and all workspace routes pass browser acceptance.
+
+TECHNICAL REMEDIATION:
+Unset the optional public origin for local HTTP and retain the hosted HTTPS requirement.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The isolated supervisor starts with the corrected environment; shared sign-in and all workspace routes pass browser acceptance.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: DB-001
+TITLE: Standalone PostgreSQL migrations failed on repetition
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Database
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/backend/alembic/env.py; backend/tests/test_postgres_concurrency.py
+
+PLAIN-LANGUAGE SUMMARY:
+A second upgrade attempted to recreate an existing migration-version table.
+
+WHY THIS MATTERS:
+Repeated local/standalone release preparation could fail despite an already current schema.
+
+IF NOT FIXED:
+Repeated local/standalone release preparation could fail despite an already current schema.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Normalize an empty schema name to None; retain explicit nonempty OS schemas.
+
+TECHNICAL DETAILS:
+A second upgrade attempted to recreate an existing migration-version table. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/backend/alembic/env.py; backend/tests/test_postgres_concurrency.py. Reproduction and verification: A new real PostgreSQL regression failed with DuplicateTable before the fix and passed two upgrades after it; the existing nonempty OS-schema repeat test also passed.
+
+TECHNICAL REMEDIATION:
+Normalize an empty schema name to None; retain explicit nonempty OS schemas.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A new real PostgreSQL regression failed with DuplicateTable before the fix and passed two upgrades after it; the existing nonempty OS-schema repeat test also passed.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: BE-002
+TITLE: Independent memory apps shared temporary GST directories
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Backend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/server/index.mjs; tests/gst-intake-jobs.test.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+Separate in-memory app instances used the same temporary upload scope, so one could remove the empty directory while another started.
+
+WHY THIS MATTERS:
+Parallel local app fixtures could fail startup or lose their temporary workspace even though their databases were unrelated.
+
+IF NOT FIXED:
+Parallel local app fixtures could fail startup or lose their temporary workspace even though their databases were unrelated.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Give each actual in-memory app a unique upload scope while preserving stable disk/PostgreSQL scopes and complete private-byte cleanup.
+
+TECHNICAL DETAILS:
+Separate in-memory app instances used the same temporary upload scope, so one could remove the empty directory while another started. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/server/index.mjs; tests/gst-intake-jobs.test.mjs. Reproduction and verification: A deterministic two-app regression failed before the change and passed afterward; GST cleanup/orphan/permission/capacity tests and the complete Books suite pass.
+
+TECHNICAL REMEDIATION:
+Give each actual in-memory app a unique upload scope while preserving stable disk/PostgreSQL scopes and complete private-byte cleanup.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A deterministic two-app regression failed before the change and passed afterward; GST cleanup/orphan/permission/capacity tests and the complete Books suite pass.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: FE-001
+TITLE: Malformed semantic theme variables
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.css; MobileCodeScanner.css; theme.test.js
+
+PLAIN-LANGUAGE SUMMARY:
+Seventy-one nested or damaged variable references made browsers discard text, border or surface declarations.
+
+WHY THIS MATTERS:
+Uncovered controls and scanners could fall back to inconsistent or unreadable colors.
+
+IF NOT FIXED:
+Uncovered controls and scanners could fall back to inconsistent or unreadable colors.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Use valid shared semantic variables and preserve a syntax regression guard.
+
+TECHNICAL DETAILS:
+Seventy-one nested or damaged variable references made browsers discard text, border or surface declarations. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.css; MobileCodeScanner.css; theme.test.js. Reproduction and verification: The CSS regression failed before normalization and passed afterward; five viewport sizes render in the shared dark theme.
+
+TECHNICAL REMEDIATION:
+Use valid shared semantic variables and preserve a syntax regression guard.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The CSS regression failed before normalization and passed afterward; five viewport sizes render in the shared dark theme.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: FE-002
+TITLE: Location preview could belong to another file
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.jsx: LocationImportModal; App.test.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+A slow preview for one CSV could reappear after a different CSV was selected.
+
+WHY THIS MATTERS:
+Staff could approve a preview that did not describe the file being imported.
+
+IF NOT FIXED:
+Staff could approve a preview that did not describe the file being imported.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Freeze file selection and dismissal during preview/commit; invalidate previews after a later file change.
+
+TECHNICAL DETAILS:
+A slow preview for one CSV could reappear after a different CSV was selected. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.jsx: LocationImportModal; App.test.jsx. Reproduction and verification: A deferred preview regression proves the selected file stays fixed in flight and changing it afterward requires a new preview.
+
+TECHNICAL REMEDIATION:
+Freeze file selection and dismissal during preview/commit; invalidate previews after a later file change.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+A deferred preview regression proves the selected file stays fixed in flight and changing it afterward requires a new preview.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: FE-003
+TITLE: Allocation-menu Escape lost keyboard focus
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/frontend/src/App.jsx: AllocationExceptionActions; App.test.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+Closing an allocation action menu with Escape removed its focused item without restoring the trigger.
+
+WHY THIS MATTERS:
+Keyboard users lost their place in a stock workflow.
+
+IF NOT FIXED:
+Keyboard users lost their place in a stock workflow.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Return focus to the action trigger when Escape closes its menu.
+
+TECHNICAL DETAILS:
+Closing an allocation action menu with Escape removed its focused item without restoring the trigger. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/frontend/src/App.jsx: AllocationExceptionActions; App.test.jsx. Reproduction and verification: The regression focuses the menu item, presses Escape and verifies focus on the original trigger.
+
+TECHNICAL REMEDIATION:
+Return focus to the action trigger when Escape closes its menu.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The regression focuses the menu item, presses Escape and verifies focus on the original trigger.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: QA-001
+TITLE: Filters, saved counts and cancelled forms appeared unsaved
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/Workspace.jsx; Records.jsx; App.jsx; e2e/os-responsive.spec.js
+
+PLAIN-LANGUAGE SUMMARY:
+The broad dirty flag treated report queries and removed cash forms as unsaved business drafts.
+
+WHY THIS MATTERS:
+Routine navigation showed misleading discard warnings and obscured genuine draft protection.
+
+IF NOT FIXED:
+Routine navigation showed misleading discard warnings and obscured genuine draft protection.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Exempt report filters, clear confirmed cash saves and track only connected dirty forms alongside explicit workflow flags.
+
+TECHNICAL DETAILS:
+The broad dirty flag treated report queries and removed cash forms as unsaved business drafts. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/Workspace.jsx; Records.jsx; App.jsx; e2e/os-responsive.spec.js. Reproduction and verification: Browser tests verify report navigation, saved and cancelled zero-cash counts, retained drafts after cancelled navigation and clean new panels.
+
+TECHNICAL REMEDIATION:
+Exempt report filters, clear confirmed cash saves and track only connected dirty forms alongside explicit workflow flags.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Browser tests verify report navigation, saved and cancelled zero-cash counts, retained drafts after cancelled navigation and clean new panels.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: QA-002
+TITLE: Non-JSON failures bypassed API recovery
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/ledger.js; tests/frontend-api.test.mjs
+
+PLAIN-LANGUAGE SUMMARY:
+An HTML or empty error response threw during JSON parsing before its status or session-expiration handling ran.
+
+WHY THIS MATTERS:
+A gateway failure showed parser text and an unauthorized response could miss sign-in recovery.
+
+IF NOT FIXED:
+A gateway failure showed parser text and an unauthorized response could miss sign-in recovery.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Dispatch expiration before parsing, preserve HTTP status, keep reconciliation metadata and show safe recovery text.
+
+TECHNICAL DETAILS:
+An HTML or empty error response threw during JSON parsing before its status or session-expiration handling ran. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/ledger.js; tests/frontend-api.test.mjs. Reproduction and verification: Six API tests cover HTML 502/401, empty 503, structured 409, rejected sign-in and malformed successful JSON; browser fixtures verify preserved input and a successful backend retry.
+
+TECHNICAL REMEDIATION:
+Dispatch expiration before parsing, preserve HTTP status, keep reconciliation metadata and show safe recovery text.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Six API tests cover HTML 502/401, empty 503, structured 409, rejected sign-in and malformed successful JSON; browser fixtures verify preserved input and a successful backend retry.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: PM-001
+TITLE: Unavailable reporting was described as no store payments
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Product
+EFFORT: XS
+AFFECTED AREAS: minute-book/analytics/dashboard/insights.py; templates/base.html; tests/test_insights.py
+
+PLAIN-LANGUAGE SUMMARY:
+Missing sales metrics were being interpreted as proof that the store did not take payments.
+
+WHY THIS MATTERS:
+A client could mistake a disconnected reporting source for a statement about business activity.
+
+IF NOT FIXED:
+A client could mistake a disconnected reporting source for a statement about business activity.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Describe the reporting connection and keep missing figures unavailable.
+
+TECHNICAL DETAILS:
+Missing sales metrics were being interpreted as proof that the store did not take payments. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/analytics/dashboard/insights.py; templates/base.html; tests/test_insights.py. Reproduction and verification: Three regressions cover revenue, orders and customers while preserving summaries for available data.
+
+TECHNICAL REMEDIATION:
+Describe the reporting connection and keep missing figures unavailable.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Three regressions cover revenue, orders and customers while preserving summaries for available data.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: PM-002
+TITLE: ERPNext schema documentation link was machine-specific
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P3
+CONFIDENCE: CONFIRMED
+OWNER: Product
+EFFORT: XS
+AFFECTED AREAS: minute-book/PRODUCTION_CONNECTORS.md
+
+PLAIN-LANGUAGE SUMMARY:
+The required schema link pointed at the original author's home directory.
+
+WHY THIS MATTERS:
+The link broke on GitHub and another developer's machine.
+
+IF NOT FIXED:
+The link broke on GitHub and another developer's machine.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Link to the bundled relative schema file.
+
+TECHNICAL DETAILS:
+The required schema link pointed at the original author's home directory. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/PRODUCTION_CONNECTORS.md. Reproduction and verification: The target integrations/erpnext/posting-fields.json exists in the source checkout.
+
+TECHNICAL REMEDIATION:
+Link to the bundled relative schema file.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The target integrations/erpnext/posting-fields.json exists in the source checkout.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-001
+TITLE: Developer location CSV was missing from the handoff
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: QA
+EFFORT: XS
+AFFECTED AREAS: Opentin Inventory/docs/csv-reference/sample-locations-import.csv; backend/tests/test_locations_api.py
+
+PLAIN-LANGUAGE SUMMARY:
+The source export omitted a synthetic sample needed by an existing location-import regression.
+
+WHY THIS MATTERS:
+The otherwise valid backend suite failed on a missing file.
+
+IF NOT FIXED:
+The otherwise valid backend suite failed on a missing file.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Include only the known developer sample, keeping client imports excluded.
+
+TECHNICAL DETAILS:
+The source export omitted a synthetic sample needed by an existing location-import regression. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+Opentin Inventory/docs/csv-reference/sample-locations-import.csv; backend/tests/test_locations_api.py. Reproduction and verification: The existing sample-preview/commit test and the ordinary full backend suite now pass.
+
+TECHNICAL REMEDIATION:
+Include only the known developer sample, keeping client imports excluded.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+The existing sample-preview/commit test and the ordinary full backend suite now pass.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-002
+TITLE: Workflow popup forms did not match the requested UI contract
+TYPE: GAP
+STATUS: RESOLVED
+SEVERITY: P2
+CONFIDENCE: CONFIRMED
+OWNER: Frontend
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/Dialogs.jsx; src/os/PathworksTheme.css; Inventory frontend/src/Modal.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+The user requested workflow forms without blocking modal overlays.
+
+WHY THIS MATTERS:
+Popup forms constrained small screens and created a second visual interaction pattern.
+
+IF NOT FIXED:
+Popup forms constrained small screens and created a second visual interaction pattern.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Render Books and integrated Inventory workflows as inline nonmodal panels with normal scrolling, labelled headings, Escape/cancel support and restored focus.
+
+TECHNICAL DETAILS:
+The user requested workflow forms without blocking modal overlays. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/Dialogs.jsx; src/os/PathworksTheme.css; Inventory frontend/src/Modal.jsx. Reproduction and verification: Browser checks verify zero native modal layers for these forms, placement inside main content, draft protection and short mobile-screen expense entry.
+
+TECHNICAL REMEDIATION:
+Render Books and integrated Inventory workflows as inline nonmodal panels with normal scrolling, labelled headings, Escape/cancel support and restored focus.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+Browser checks verify zero native modal layers for these forms, placement inside main content, draft protection and short mobile-screen expense entry.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+FINDING: SYS-003
+TITLE: Inline conversion initially exposed a pending-save navigation race
+TYPE: DEFECT
+STATUS: RESOLVED
+SEVERITY: P1
+CONFIDENCE: CONFIRMED
+OWNER: Frontend/QA
+EFFORT: XS
+AFFECTED AREAS: minute-book/src/os/usePendingWorkflow.js; Workspace.jsx; Dialogs.jsx; Inventory Modal.jsx/App.jsx
+
+PLAIN-LANGUAGE SUMMARY:
+The branch initially allowed background navigation during a pending inline save; its late completion could close a newer draft.
+
+WHY THIS MATTERS:
+An in-flight write could produce confusing completion and discard a newly entered draft.
+
+IF NOT FIXED:
+An in-flight write could produce confusing completion and discard a newly entered draft.
+
+IF FIXED:
+The stated workflow remains usable and its regression is now covered.
+
+WHAT TO DO IN SIMPLE TERMS:
+Keep background controls inert while the mutation is pending, reject route changes, preserve unload protection and restore interaction after completion.
+
+TECHNICAL DETAILS:
+The branch initially allowed background navigation during a pending inline save; its late completion could close a newer draft. The implementation preserves existing backend authorization, validation and disabled-provider boundaries.
+
+EVIDENCE:
+minute-book/src/os/usePendingWorkflow.js; Workspace.jsx; Dialogs.jsx; Inventory Modal.jsx/App.jsx. Reproduction and verification: An independently identified race was reproduced with a delayed local response; the regression verifies background locking, hash rejection, successful settlement and a clean next draft in all three engines.
+
+TECHNICAL REMEDIATION:
+Keep background controls inert while the mutation is pending, reject route changes, preserve unload protection and restore interaction after completion.
+
+MIGRATION / ROLLOUT NOTES:
+No new data migration or live deployment. DB-001 changes migration-runner configuration only; no tables or stored records were altered outside disposable local fixtures.
+
+VERIFICATION:
+An independently identified race was reproduced with a delayed local response; the regression verifies background locking, hash rejection, successful settlement and a clean next draft in all three engines.
+
+DEPENDENCIES AND ORDERING:
+Use the combined build and the documented local test fixtures; keep financial/provider writes disabled pending separate live acceptance.
+
+SOURCE RUN: 2026-12-01T02:43:10+00:00
+LAST VERIFIED: 2026-12-01T02:43:10+00:00
+
+ADDITIONAL VERIFICATION IN THIS RUN:
+Final loaded-state verification (2026-12-01T02:50:01+00:00): 840 browser cases passed again after explicitly waiting for visible loading/busy indicators to settle before layout measurements. Final Books suite: 540 passed, 17 skipped. Final Inventory frontend: 302 passed. No page rendering exceptions or global horizontal overflow in the recorded matrix.

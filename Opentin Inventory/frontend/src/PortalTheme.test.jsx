@@ -18,6 +18,8 @@ it('keeps the PDF portal inside the shared OS theme even outside the application
   const dialog = screen.getByRole('dialog', { name: 'Receipt REC-0012' });
   expect(view.container).not.toContainElement(dialog);
   expect(dialog).toHaveClass('opentin-os');
+  expect(dialog).toHaveAttribute('aria-modal', 'false');
+  expect(dialog).toHaveClass('workflow-panel');
   expect(dialog).toHaveTextContent('without leaving OpenTin OS');
   expect(await screen.findByRole('alert')).toHaveTextContent('Preview unavailable');
 });

@@ -41,6 +41,22 @@ from app.services.woocommerce_stock_sync_jobs import POSTGRES_STOCK_JOB_WORKER_L
 from app.services.woocommerce_sync_errors import store_sync_error_once
 
 
+@pytest.mark.skipif(not os.environ.get("OPENTIN_TEST_POSTGRES_URL"), reason="OPENTIN_TEST_POSTGRES_URL requires a disposable migrated local database")
+def test_standalone_postgres_migrations_can_repeat_without_an_empty_schema():
+    from pathlib import Path
+    import subprocess
+    import sys
+    from sqlalchemy.engine import make_url
+
+    value = os.environ["OPENTIN_TEST_POSTGRES_URL"]
+    target = make_url(value)
+    assert target.host == '127.0.0.1' and target.database.startswith('opentin_')
+    environment = {**os.environ, 'DATABASE_URL': value, 'PYTHON_DOTENV_DISABLED': '1', 'APP_ENV': 'test', 'OPENTIN_OS_MODE': 'false', 'OPENTIN_INVENTORY_SCHEMA': ''}
+    for _ in range(2):
+        result = subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], cwd=Path(__file__).resolve().parents[1], env=environment, capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.skipif(not os.environ.get("OPENTIN_TEST_POSTGRES_URL"), reason="OPENTIN_TEST_POSTGRES_URL is required for migration index verification")
 def test_postgres_reporting_indexes_keep_intended_expressions_and_predicates():
     engine = make_engine(os.environ["OPENTIN_TEST_POSTGRES_URL"])

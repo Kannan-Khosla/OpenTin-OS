@@ -69,6 +69,16 @@ def test_integrated_access_is_ready_without_claiming_live_data_is_connected(demo
     assert steps['OpenTin OS access']=='done' and 'Hosting and sign-in' not in steps
 
 
+@pytest.mark.parametrize('slug', ['revenue', 'orders', 'customers'])
+def test_missing_sales_reports_do_not_claim_the_store_takes_no_payments(real, demo, slug):
+    summary = insights.page_summary(slug, real)
+    assert 'reporting' in summary.lower()
+    assert 'unavailable' in summary.lower()
+    assert "isn't taking" not in summary
+    assert 'no real sales' not in summary
+    assert insights.page_summary(slug, demo) == 'Sales from the store, read-only.'
+
+
 @pytest.mark.parametrize("days", [7, 28, 90])
 def test_demo_ranges_stay_consistent(days):
     d = build_demo_payload(days=days)

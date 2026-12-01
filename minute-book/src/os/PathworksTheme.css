@@ -68,6 +68,17 @@ input::placeholder,textarea::placeholder { color:var(--os-faint); opacity:1; }
 .opentin-os :is(.text-button,.field a,.content a:not(.button):not(.os-module)) { color:var(--os-link); }
 .opentin-os :is(.dialog,.modal,.modal-panel,.detail-drawer,.account-popover,.notification-popover,.order-actions-popover) { background:var(--os-surface); border-color:var(--os-border-strong); color:var(--os-ink); box-shadow:var(--os-shadow); border-radius:12px; }
 .dialog::backdrop { background:rgb(0 0 0 / 65%); }
+.workflow-slot:empty { display:none; }
+.opentin-os .workflow-panel {
+  position:relative; inset:auto; width:100%; max-width:none; height:auto; max-height:none;
+  margin:0 0 24px; overflow:visible; box-sizing:border-box; box-shadow:none;
+  scroll-margin-top:88px;
+}
+.opentin-os dialog.workflow-panel.opentin-modal { display:block; padding:0; border:0; background:transparent; }
+.opentin-os .workflow-panel > :is(.modal,.import-modal,.detail-drawer,.modal-panel,.print-order-panel,.mobile-scanner-dialog,.document-preview-dialog) {
+  position:relative; inset:auto; width:100%; max-width:none; max-height:none; margin:0;
+  transform:none; overflow:visible; box-shadow:none;
+}
 .opentin-os :is(.button,.btn,input,textarea,select) { border-radius:8px; }
 .opentin-os :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select) { background:var(--os-inset); color:var(--os-ink); border-color:var(--os-border-strong); }
 .opentin-os :is(input,select,textarea):focus { border-color:var(--os-accent); }

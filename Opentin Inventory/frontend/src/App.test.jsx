@@ -1066,6 +1066,33 @@ describe('App shell and workflows', () => {
     expect(within(dialog).getByRole('button', { name: 'Import Valid Rows' })).toBeDisabled();
   });
 
+  it('keeps a location preview bound to its file while the preview is in flight', async () => {
+    const user = userEvent.setup();
+    let resolvePreview;
+    fetch.mockImplementation((url) => {
+      if (String(url).includes('/api/locations/import/preview')) return new Promise(resolve => {
+        resolvePreview = () => resolve(json({ total_rows: 1, valid_rows: 1, invalid_rows: 0, create_count: 1, update_count: 0, warnings: [], errors: [], preview_rows: [] }));
+      });
+      return mockFetch(url);
+    });
+    window.location.hash = '#locations';
+    render(<App />);
+    await screen.findAllByText('Smoke Rack');
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import locations CSV' });
+    const input = within(dialog).getByLabelText('Locations CSV file');
+    await user.upload(input, new File(['Warehouse,Location Code,Location Name\nMain,A,A'], 'a.csv', { type: 'text/csv' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Preview CSV' }));
+    expect(input).toBeDisabled();
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+    await user.upload(input, new File(['Warehouse,Location Code,Location Name\nMain,B,B'], 'b.csv', { type: 'text/csv' }));
+    expect(input.files[0].name).toBe('a.csv');
+    await act(async () => resolvePreview());
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Import Valid Rows' })).toBeEnabled());
+    await user.upload(input, new File(['Warehouse,Location Code,Location Name\nMain,B,B'], 'b.csv', { type: 'text/csv' }));
+    expect(within(dialog).getByRole('button', { name: 'Import Valid Rows' })).toBeDisabled();
+  });
+
   it('invalidates a bulk-edit preview when any field changes', async () => {
     const user = userEvent.setup();
     fetch.mockImplementation((url) => {
@@ -3090,6 +3117,19 @@ describe('App shell and workflows', () => {
       const commitCall = fetch.mock.calls.find(([url]) => String(url).includes('/api/scanner/adjustments/commit'));
       expect(JSON.parse(commitCall[1].body)).toMatchObject({ idempotency_key: expect.any(String) });
     });
+  });
+
+  it('restores allocation-action trigger focus when Escape closes its menu', async () => {
+    const user = userEvent.setup();
+    window.location.hash = '#/orders/allocate';
+    render(<App />);
+    const trigger = await screen.findByRole('button', { name: 'Open allocation actions for SMOKE-001' });
+    await user.click(trigger);
+    await user.tab();
+    expect(screen.getByRole('menuitem', { name: 'View affected orders' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it('paginates allocation exceptions on the server and exports the full applied filter', async () => {

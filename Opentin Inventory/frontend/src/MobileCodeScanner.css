@@ -14,7 +14,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--var(--os-surface));
+  background: var(--os-surface);
   box-shadow: 0 24px 70px rgba(10, 21, 29, 0.34);
 }
 
@@ -26,7 +26,7 @@
   padding: 18px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   background: var(--opentin-blue);
-  color: var(--var(--os-ink));
+  color: var(--os-ink);
 }
 
 .mobile-scanner-header h2,
@@ -67,7 +67,7 @@
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
-  color: var(--var(--os-ink));
+  color: var(--os-ink);
   cursor: pointer;
 }
 
@@ -77,7 +77,7 @@
 }
 
 .mobile-scanner-close:focus-visible {
-  outline: 3px solid var(--var(--os-border-strong));
+  outline: 3px solid var(--os-border-strong);
   outline-offset: 2px;
 }
 
@@ -132,7 +132,7 @@
   justify-content: center;
   gap: 10px;
   background: rgba(7, 16, 23, 0.78);
-  color: var(--var(--os-ink));
+  color: var(--os-ink);
   font-weight: 850;
 }
 
@@ -144,7 +144,7 @@
   width: 22px;
   height: 22px;
   border: 3px solid rgba(255, 255, 255, 0.35);
-  border-top-color: var(--var(--os-border-strong));
+  border-top-color: var(--os-border-strong);
   border-radius: 50%;
   animation: mobile-scanner-spin 0.8s linear infinite;
 }
@@ -182,7 +182,7 @@
 .mobile-scanner-error button {
   flex: 0 0 auto;
   min-height: 38px;
-  background: var(--var(--os-surface));
+  background: var(--os-surface);
 }
 
 .mobile-scanner-manual {

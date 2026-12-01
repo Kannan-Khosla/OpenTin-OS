@@ -58,16 +58,23 @@ export async function api(path, body, selectedWorkspace = workspace()) {
       `/api${path}${path.includes("?") ? "&" : "?"}workspace=${selectedWorkspace}`,
       options,
     );
-    const data = await response.json();
     if (response.status === 401 && !path.startsWith("/auth/"))
       window.dispatchEvent(new Event("minute-book-session-expired"));
+    let data;
+    try { data = await response.json(); }
+    catch {
+      if (response.ok) throw Object.assign(
+        new Error("The server returned an unreadable response. Refresh the page and try again."),
+        { status: response.status },
+      );
+    }
     if (!response.ok)
       throw Object.assign(
-        new Error(data.error || "Something went wrong. Please try again."),
+        new Error(typeof data?.error === "string" && data.error || "Something went wrong. Please try again."),
         {
           status: response.status,
-          transaction: data.transaction,
-          requiresReconciliation: data.requiresReconciliation,
+          transaction: data?.transaction,
+          requiresReconciliation: data?.requiresReconciliation,
         },
       );
     return data;

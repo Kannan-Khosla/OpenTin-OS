@@ -336,6 +336,7 @@ export default function App({ session, reloadSession, onSignOut }) {
         }
         acceptedHash.current = location.hash;
         setPage(id);
+        setModal(null);
         setLinkedRecord(route.record);
         setMobileOpen(false);
       }
@@ -355,12 +356,18 @@ export default function App({ session, reloadSession, onSignOut }) {
   }
   function navigate(id) {
     if (!guard.leave()) return;
+    setModal(null);
     setPage(id);
     location.hash = id;
     setSearch("");
     setFilter("all");
     setMobileOpen(false);
     window.scrollTo({ top: 0 });
+  }
+  function openPanel(panel) {
+    if (!guard.leave()) return;
+    setMobileOpen(false);
+    setModal({ ...panel, key: crypto.randomUUID() });
   }
   async function saved(message) {
     guard.mark(false);
@@ -434,7 +441,7 @@ export default function App({ session, reloadSession, onSignOut }) {
           </div>
           <button
             className="help-link"
-            onClick={() => setModal({ type: "help" })}
+            onClick={() => openPanel({ type: "help" })}
           >
             <CircleHelp size={18} />A little help
           </button>
@@ -510,7 +517,7 @@ export default function App({ session, reloadSession, onSignOut }) {
               {!["checkout", "accounting"].includes(page) && capabilities.financeWrite && (
                 <button
                   className="button secondary"
-                  onClick={() => setModal({ type: "expense" })}
+                  onClick={() => openPanel({ type: "expense" })}
                   disabled={!state}
                 >
                   <Plus size={17} />
@@ -528,9 +535,10 @@ export default function App({ session, reloadSession, onSignOut }) {
               )}
             </div>
           </div>
+          <div id="books-workflow-panel" className="workflow-slot" />
           {page === "overview" && suite && <WorkspaceOverview workspace={suite} onLeave={guard.leave} />}
           {suiteError && <div className="error-banner" role="alert">Workspace access could not be checked. {suiteError} Reload to try again.</div>}
-          {linkedRecord && <LinkedRecord record={linkedRecord} refreshKey={state} workspace={suite} canRead={capabilities.financeRead} canWrite={capabilities.financeWrite} onLeave={guard.leave} onTransaction={(transaction) => setModal({ type: "transaction", transaction })} onExpense={(receiving) => setModal({ type: "expense", receiving })} />}
+          {linkedRecord && <LinkedRecord record={linkedRecord} refreshKey={state} workspace={suite} canRead={capabilities.financeRead} canWrite={capabilities.financeWrite} onLeave={guard.leave} onTransaction={(transaction) => openPanel({ type: "transaction", transaction })} onExpense={(receiving) => openPanel({ type: "expense", receiving })} />}
           {error && (
             <div className="error-banner" role="alert">
               <span>{error}</span>
@@ -598,10 +606,10 @@ export default function App({ session, reloadSession, onSignOut }) {
                   state={state}
                   period={period}
                   onSelect={(transaction) =>
-                    setModal({ type: "transaction", transaction })
+                    openPanel({ type: "transaction", transaction })
                   }
                   onNavigate={navigate}
-                  onExpense={() => setModal({ type: "expense" })}
+                  onExpense={() => openPanel({ type: "expense" })}
                   canWrite={capabilities.financeWrite}
                   canManageConnections={capabilities.administration}
                 />
@@ -614,7 +622,7 @@ export default function App({ session, reloadSession, onSignOut }) {
                   revision={state}
                   owner={capabilities.export}
                   onSelect={(transaction) =>
-                    setModal({ type: "transaction", transaction })
+                    openPanel({ type: "transaction", transaction })
                   }
                 />
               )}
@@ -624,6 +632,7 @@ export default function App({ session, reloadSession, onSignOut }) {
                   owner={owner}
                   revision={state}
                   onSaved={(message) => {
+                    guard.mark(false);
                     setToast(message);
                     refresh();
                   }}
@@ -640,7 +649,7 @@ export default function App({ session, reloadSession, onSignOut }) {
                   notify={setToast}
                 />
               )}
-              {page === "checkout" && workspace === "store" && capabilities.sales && <PendingSales revision={state} onResume={(transaction) => setModal({ type: "payment", transaction })} />}
+              {page === "checkout" && workspace === "store" && capabilities.sales && <PendingSales revision={state} onResume={(transaction) => openPanel({ type: "payment", transaction })} />}
               {page === "checkout" && (
                 <Checkout
                   key={workspace}
@@ -649,7 +658,7 @@ export default function App({ session, reloadSession, onSignOut }) {
                   onSaved={saved}
                   onPayment={async (transaction) => {
                     guard.mark(false);
-                    setModal({ type: "payment", transaction });
+                    openPanel({ type: "payment", transaction });
                     await refresh();
                   }}
                   onDirtyChange={guard.mark}
@@ -709,7 +718,7 @@ export default function App({ session, reloadSession, onSignOut }) {
             className="button secondary"
             onClick={() => {
               setMobileOpen(false);
-              setModal({ type: "help" });
+              openPanel({ type: "help" });
             }}
           >
             Help & setup
@@ -718,6 +727,7 @@ export default function App({ session, reloadSession, onSignOut }) {
       )}
       {modal?.type === "expense" && state && (
         <ExpenseDialog
+          key={modal.key}
           categories={state.categories}
           receiving={modal.receiving}
           onClose={() => { if (guard.leave()) setModal(null); }}
@@ -726,6 +736,7 @@ export default function App({ session, reloadSession, onSignOut }) {
       )}
       {modal?.type === "transaction" && (
         <TransactionDialog
+          key={modal.key}
           transaction={
             state?.transactions.find((t) => t.id === modal.transaction.id) ||
             modal.transaction
@@ -735,12 +746,13 @@ export default function App({ session, reloadSession, onSignOut }) {
           suite={suite}
           onLeave={guard.leave}
           onSaved={saved}
-          onResume={(transaction) => setModal({ type: "payment", transaction })}
+          onResume={(transaction) => openPanel({ type: "payment", transaction })}
         />
       )}
       {modal?.type === "payment" &&
         modal.transaction.source === "woocommerce" && (
           <WooPayment
+            key={modal.key}
             transaction={
               state?.transactions.find((t) => t.id === modal.transaction.id) ||
               modal.transaction
@@ -756,6 +768,7 @@ export default function App({ session, reloadSession, onSignOut }) {
       {modal?.type === "payment" &&
         modal.transaction.source !== "woocommerce" && (
           <PaymentDialog
+            key={modal.key}
             transaction={modal.transaction}
             onClose={() => setModal(null)}
             onSaved={saved}
@@ -764,6 +777,7 @@ export default function App({ session, reloadSession, onSignOut }) {
       {modal?.type === "help" && (
         <Dialog
           title="A place for the everyday details."
+          key={modal.key}
           eyebrow="YOUR MINUTE BOOK"
           onClose={() => setModal(null)}
         >

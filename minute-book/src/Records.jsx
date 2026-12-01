@@ -194,6 +194,7 @@ export function Reports({ revision, owner }) {
     <>
       <form
         className="panel range-form"
+        data-filter-form
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);

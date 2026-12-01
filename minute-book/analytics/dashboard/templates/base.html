@@ -115,7 +115,7 @@
       <div class="flash flash-{{ kind }}" role="status">{{ icon({'good': 'check-circle', 'bad': 'alert', 'warn': 'alert'}.get(kind, 'info')) }}<p>{{ text }}</p></div>
       {% endfor %}
       {% if present and has_data is defined and not has_data %}
-      <section class="sheet"><div class="empty">{{ icon('bag') }}<h3>Nothing to show here yet</h3><p>This page fills in by itself once the store takes real payments. Switch to Setup to see what it's waiting for.</p></div></section>
+      <section class="sheet"><div class="empty">{{ icon('bag') }}<h3>Nothing to show here yet</h3><p>Verified figures appear here when the reporting sources are connected. Switch to Setup to review the connections.</p></div></section>
       {% else %}{% block content %}{% endblock %}{% endif %}
     </main>
     <footer class="foot"><p>{% if os_context %}OpenTin OS · Analytics. Figures include their source and date. Email publishing and sending are disabled.{% else %}Reporting reads only. Email work saves as drafts; test sends go only to Resend's test inbox, and a real send or a live automation needs approval and the word SEND. Every number shows where it came from and when; a missing number says why instead of showing zero.{% endif %}</p></footer>

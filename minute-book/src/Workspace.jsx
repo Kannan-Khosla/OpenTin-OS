@@ -3,12 +3,15 @@ import { ArrowRight, BookOpen, BookOpenCheck, ChartNoAxesCombined, ContactRound,
 import { api, money } from "./ledger.js";
 import { moduleLink } from "./workspace.js";
 import { OSModules } from "./os/OSChrome.jsx";
+import { hasPendingWorkflow } from "./os/usePendingWorkflow.js";
 
 export function useLeaveGuard() {
   const dirty = useRef(false);
+  const forms = useRef(new Set());
+  const hasDraft = () => dirty.current || [...forms.current].some(form => form.isConnected);
   useEffect(() => {
     const beforeUnload = (event) => {
-      if (!dirty.current) return;
+      if (!hasDraft() && !hasPendingWorkflow()) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -18,12 +21,15 @@ export function useLeaveGuard() {
   return {
     capture(event) {
       if (event.target.closest("[data-filter-form]")) return;
-      if (event.target.closest("form, [data-unsaved-changes]")) dirty.current = true;
+      const form = event.target.closest("form, [data-unsaved-changes]");
+      if (form) forms.current.add(form);
     },
-    mark(value = true) { dirty.current = value; },
+    mark(value = true) { dirty.current = value; if (!value) forms.current.clear(); },
     leave() {
-      if (dirty.current && !window.confirm("Leave this page? Unsaved changes will be lost. Stay here to finish or save them first.")) return false;
+      if (hasPendingWorkflow()) return false;
+      if (hasDraft() && !window.confirm("Leave this page? Unsaved changes will be lost. Stay here to finish or save them first.")) return false;
       dirty.current = false;
+      forms.current.clear();
       return true;
     },
   };

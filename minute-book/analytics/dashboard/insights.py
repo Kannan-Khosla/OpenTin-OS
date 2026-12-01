@@ -93,7 +93,7 @@ SETUP = [  # source id, title, what done means
     ("search_console", "Google Search Console", "Clicks, impressions, position and top searches."),
     ("ga4", "Google Analytics 4", "Visitors, channels, devices, regions and the shop funnel."),
     ("email", "Resend email", "Sends, deliveries, clicks, bounces and unsubscribes."),
-    ("woocommerce", "Store orders", "Sales, orders and customers once payments are live."),
+    ("woocommerce", "Store orders", "Sales, orders and customers from a verified reporting source."),
 ]
 
 
@@ -247,7 +247,7 @@ def page_summary(slug: str, p: DashboardPayload, present: bool = False) -> str:
     if slug == "geography":
         return "Where sessions and orders come from, by region."
     if slug in ("revenue", "orders", "customers"):
-        return ("The store isn't taking real payments yet, so there are no real sales to report; each figure below says what unlocks it."
+        return ("Sales reporting is unavailable until a verified reporting source is connected. Each figure below explains what it needs."
                 if no_sales else "Sales from the store, read-only.")
     if slug == "products":
         total, live, stock = (_v(p, f"products.{k}") for k in ("products_total", "products_published", "products_in_stock"))

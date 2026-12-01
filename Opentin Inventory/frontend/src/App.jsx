@@ -4,6 +4,7 @@ import './ReportIntelligence.css';
 import { API_BASE_URL, OS_MODE, apiFetch } from './api';
 import { brand } from './brand';
 import { OSBrand, OSModules } from '@opentin-os-ui/OSChrome.jsx';
+import { hasPendingWorkflow } from '@opentin-os-ui/usePendingWorkflow.js';
 import './OSInventory.css';
 import DocumentActions from './DocumentActions';
 import { ItemImportHistory, ItemImportWorkspace } from './ItemImportWorkspace';
@@ -1493,6 +1494,7 @@ function InventoryApplication({ currentUser = null, onLogout = null }) {
   const wooOrderFetchTrackingTimeoutRef = useRef(null);
   const wooOrderFetchTrackedJobRef = useRef(null);
   const pickMutationRef = useRef(null);
+  const acceptedHash = useRef(window.location.hash);
   const allocationMutationRef = useRef(null);
   const wooStockSyncMutationRef = useRef(null);
   activeRouteRef.current = route;
@@ -1503,6 +1505,11 @@ function InventoryApplication({ currentUser = null, onLogout = null }) {
 
   useEffect(() => {
     const handleHashChange = () => {
+      if (hasPendingWorkflow()) {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${acceptedHash.current}`);
+        return;
+      }
+      acceptedHash.current = window.location.hash;
       const nextRoute = initialRoute();
       setRoute((current) => (JSON.stringify(current) === JSON.stringify(nextRoute) ? current : nextRoute));
     };
@@ -1713,6 +1720,7 @@ function InventoryApplication({ currentUser = null, onLogout = null }) {
   const activeMeta = route.pageId === 'denied' ? { title: 'Access unavailable', kicker: 'Inventory', tabs: [] } : getHeaderMeta(route, items);
 
   function navigate(hash) {
+    if (hasPendingWorkflow()) return;
     const nextHash = hash.startsWith('#') ? hash : `#${hash}`;
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
@@ -3370,6 +3378,7 @@ function InventoryApplication({ currentUser = null, onLogout = null }) {
         />}
         {financialArtifacts && <WooOrderSyncHealthWarning status={wooStatus} error={wooHealthError} />}
         <main className="main-content" id="main-content" tabIndex={-1}>
+          <div id="inventory-workflow-panel" className="workflow-slot" />
           <PageHeader meta={activeMeta} route={route} />
           <PageBody
             route={route}
@@ -5802,7 +5811,7 @@ function ProductInfoModal({ item, onClose, onSave }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit product info">
+    <Modal className="modal-backdrop" pending={saving} onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit product info">
       <section className="import-modal" aria-busy={saving}>
         <div className="modal-header"><div><h2>Edit Product Info</h2><p>{item.SKU || productTitle(item)}. Stock quantities are not edited here.</p></div><button className="icon-button modal-close" disabled={saving} onClick={onClose} aria-label="Close edit product info" title="Close" type="button"><X size={20} /></button></div>
         <div className="form-grid">
@@ -5878,7 +5887,7 @@ function StockAdjustmentModal({ item, locationRows, onClose, onCommit }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit current stock">
+    <Modal className="modal-backdrop" pending={saving} onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit current stock">
       <section className="import-modal" aria-busy={saving}>
         <div className="modal-header"><div><h2>Edit Current Stock</h2><p>{item.SKU || productTitle(item)}. This creates an audited stock adjustment.</p></div><button className="icon-button modal-close" disabled={saving} onClick={onClose} aria-label="Close edit current stock" title="Close" type="button"><X size={20} /></button></div>
         <div className="form-grid">
@@ -5922,7 +5931,7 @@ function ParLevelModal({ item, onClose, onSave }) {
     }
   }
   return (
-    <Modal className="modal-backdrop" onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit par level">
+    <Modal className="modal-backdrop" pending={saving} onClose={() => { if (!savingRef.current) onClose(); }} ariaLabel="Edit par level">
       <section className="import-modal" aria-busy={saving}>
         <div className="modal-header"><div><h2>Edit Par Level</h2><p>{item.SKU || productTitle(item)}. This does not change stock.</p></div><button className="icon-button modal-close" disabled={saving} onClick={onClose} aria-label="Close edit par level" title="Close" type="button"><X size={20} /></button></div>
         <div className="form-grid">
@@ -6639,11 +6648,11 @@ function ImportMappingsModal({ onClose, onImported }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={onClose} ariaLabel="Import WooCommerce mappings">
+    <Modal className="modal-backdrop" pending={loading} onClose={() => { if (!loading) onClose(); }} ariaLabel="Import WooCommerce mappings">
       <section className="import-modal mapping-import-modal">
         <div className="modal-header">
           <div><h2>WooCommerce connections</h2><p>One local stock item per simple product or purchasable variation. Variable parents stay informational.</p></div>
-          <button className="icon-button modal-close" onClick={onClose} aria-label="Close WooCommerce connections" type="button"><X size={20} /></button>
+          <button className="icon-button modal-close" disabled={loading} onClick={onClose} aria-label="Close WooCommerce connections" type="button"><X size={20} /></button>
         </div>
         <div className="import-steps">
           <section className="import-step mapping-workflow-intro">
@@ -6934,14 +6943,14 @@ function LocationImportModal({ onClose, onImported }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={onClose} ariaLabel="Import locations CSV">
+    <Modal className="modal-backdrop" pending={loading} onClose={() => { if (!loading) onClose(); }} ariaLabel="Import locations CSV">
       <section className="import-modal">
         <div className="modal-header">
           <div>
             <h2>Import Locations CSV</h2>
             <p>Warehouse, Location Code, and Location Name are required.</p>
           </div>
-          <button className="icon-button modal-close" onClick={onClose} aria-label="Close import modal" type="button">
+          <button className="icon-button modal-close" disabled={loading} onClick={onClose} aria-label="Close import modal" type="button">
             <X size={20} />
           </button>
         </div>
@@ -6949,7 +6958,7 @@ function LocationImportModal({ onClose, onImported }) {
           <section className="import-step">
             <h3>1. Upload CSV</h3>
             <p>Expected columns: {CANONICAL_LOCATION_COLUMNS.join(', ')}. Extra columns are ignored and reported as warnings.</p>
-            <input aria-label="Locations CSV file" type="file" accept=".csv,text/csv" onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); setSummary(null); setError(''); }} />
+            <input aria-label="Locations CSV file" type="file" accept=".csv,text/csv" disabled={loading} onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); setSummary(null); setError(''); }} />
             <button className="muted-button" onClick={downloadSampleLocationsCsv} type="button">
               <Download size={17} />
               Download Sample CSV
@@ -7330,7 +7339,7 @@ function BulkEditModal({ selectedIds, onCommitted, onClose }) {
   }
 
   return (
-    <Modal className="modal-backdrop bulk-edit-backdrop" onClose={() => { if (!committingRef.current) onClose(); }} ariaLabelledby="bulk-edit-title">
+    <Modal className="modal-backdrop bulk-edit-backdrop" pending={committing} onClose={() => { if (!committingRef.current) onClose(); }} ariaLabelledby="bulk-edit-title">
       <section className="import-modal bulk-edit-modal">
         <div className="modal-header">
           <div><h2 id="bulk-edit-title">Bulk edit inventory items</h2><p>{selectedIds.length} selected item(s). SKU, barcode, stock quantities, and WooCommerce identity stay protected.</p></div>
@@ -7460,7 +7469,7 @@ function LocalRemapSearchModal({ onClose }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={() => { if (!committingRef.current) onClose(); }} ariaLabel="Remap WooCommerce exceptions">
+    <Modal className="modal-backdrop" pending={committing} onClose={() => { if (!committingRef.current) onClose(); }} ariaLabel="Remap WooCommerce exceptions">
       <section className="import-modal">
         <div className="modal-header"><div><h2>Fix WooCommerce connections</h2><p>Search a Woo record, select a local item, preview conflicts, then save the local connection. Stock and WooCommerce stay unchanged.</p></div><button className="icon-button modal-close" disabled={committing} onClick={onClose} aria-label="Close WooCommerce connection fixes" title="Close" type="button"><X size={20} /></button></div>
         <div className="import-steps">
@@ -10799,7 +10808,7 @@ function AllocationExceptionActions({ label, canAdjust, canAllocate, disabled = 
   useEffect(() => {
     if (!open) return undefined;
     const close = (event) => { if (!menuRef.current?.contains(event.target)) setOpen(false); };
-    const escape = (event) => { if (event.key === 'Escape') setOpen(false); };
+    const escape = (event) => { if (event.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
@@ -10903,11 +10912,11 @@ function AllocationStockModal({ line, onClose, onSaved }) {
   }
 
   return (
-    <Modal className="modal-backdrop" onClose={onClose} ariaLabel="Update stock levels">
+    <Modal className="modal-backdrop" pending={loading} onClose={() => { if (!loading) onClose(); }} ariaLabel="Update stock levels">
       <section className="import-modal allocation-stock-modal">
-        <div className="modal-header"><div><h2>Update Stock Levels</h2><p>{line.sku || line.barcode} · {decodeHtmlEntities(line.description || '')}</p></div><button className="icon-button modal-close" onClick={onClose} aria-label="Close stock adjustment" type="button"><X size={20} /></button></div>
+        <div className="modal-header"><div><h2>Update Stock Levels</h2><p>{line.sku || line.barcode} · {decodeHtmlEntities(line.description || '')}</p></div><button className="icon-button modal-close" disabled={loading} onClick={onClose} aria-label="Close stock adjustment" type="button"><X size={20} /></button></div>
         <div className="allocation-stock-warning"><TriangleAlert size={18} /><span>This creates an audited stock adjustment. Enter only stock that is physically present.</span></div>
-        <div className="form-grid">
+        <div className="form-grid" inert={loading}>
           {locations.length ? <label className="field wide-field"><span>Location</span><select value={locationId} onChange={(event) => selectLocation(event.target.value)}>{locations.map((row) => <option key={row.id} value={row.id}>{row.warehouse} / {row.inventory_location} · {formatNumber(row.in_stock)} in stock</option>)}</select></label> : <><label className="field"><span>Warehouse</span><input value={warehouse} onChange={(event) => setWarehouse(event.target.value)} /></label><label className="field"><span>New Stock Location</span><input value={locationName} onChange={(event) => setLocationName(event.target.value)} /></label></>}
           <label className="field"><span>Current Stock</span><input value={formatNumber(currentQuantity)} disabled /></label>
           <label className="field"><span>New Stock Quantity</span><input type="number" min="0" step="0.001" value={newQuantity} onChange={(event) => setNewQuantity(event.target.value)} /></label>
@@ -10916,7 +10925,7 @@ function AllocationStockModal({ line, onClose, onSaved }) {
         </div>
         {loading && <div className="loading-strip">Loading stock levels...</div>}
         {error && <div className="api-error">{error}</div>}
-        <div className="detail-actions"><button className="muted-button" onClick={onClose} type="button">Cancel</button><button className="primary-button" onClick={commit} disabled={loading || !newQuantity} type="button"><Save size={16} />Update and Auto-Allocate</button></div>
+        <div className="detail-actions"><button className="muted-button" disabled={loading} onClick={onClose} type="button">Cancel</button><button className="primary-button" onClick={commit} disabled={loading || !newQuantity} type="button"><Save size={16} />Update and Auto-Allocate</button></div>
       </section>
     </Modal>
   );

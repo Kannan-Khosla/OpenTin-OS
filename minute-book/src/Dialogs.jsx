@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePendingWorkflow } from "./os/usePendingWorkflow.js";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -24,22 +26,31 @@ import { canManageCounterSale, transactionChannel } from "./transactionDisplay.j
 
 export function Dialog({ title, eyebrow, children, onClose, wide = false, pending = false }) {
   const ref = useRef(null);
+  const titleId = useId();
+  const opener = useRef(document.activeElement);
+  usePendingWorkflow(ref, pending);
   useLayoutEffect(() => {
-    const opener = document.activeElement;
     const dialog = ref.current;
-    dialog.showModal();
-    dialog.querySelector("input:not([readonly]):not([disabled])")?.focus();
+    dialog.scrollIntoView({ block: "start" });
+    (dialog.querySelector("input:not([readonly]):not([disabled]),button:not([disabled])") || dialog).focus({ preventScroll: true });
     return () => {
-      dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
     };
   }, []);
-  return (
+  return createPortal(
     <dialog
+      open
       ref={ref}
-      className={`dialog ${wide ? "dialog-wide" : ""}`}
-      aria-labelledby="dialog-title"
+      className={`dialog workflow-panel ${wide ? "dialog-wide" : ""}`}
+      aria-labelledby={titleId}
+      aria-modal="false"
       aria-busy={pending}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!pending) onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -49,7 +60,7 @@ export function Dialog({ title, eyebrow, children, onClose, wide = false, pendin
       <div className="dialog-heading">
         <div>
           <span className="eyebrow">{eyebrow}</span>
-          <h2 id="dialog-title">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
         </div>
         <button
           className="icon-button"
@@ -61,7 +72,8 @@ export function Dialog({ title, eyebrow, children, onClose, wide = false, pendin
         </button>
       </div>
       {children}
-    </dialog>
+    </dialog>,
+    document.getElementById("books-workflow-panel") || document.body,
   );
 }
 

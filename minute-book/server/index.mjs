@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve, dirname, join, extname } from "node:path";
 import { readFileSync } from "node:fs";
@@ -181,7 +182,7 @@ export async function createApp({
       audit: async (actor, action, workspace, entityId, details) => auth?.audit(actor, action, workspace, entityId, details) });
     gst = auth ? await createGst({ database: auth.database, clock: gstClock,
       audit: (action, details, actor) => auth.audit(actor, action, "gst", details.fileId, details) }) : null;
-    intakeJobs = gst ? await createGstIntakeJobs({ gst, extract: gstIntakeExtract, temporaryRoot: gstIntakeTemporaryRoot, clock: gstIntakeClock, scope: `${authDbPath}:${namespacePrefix}` }) : null;
+    intakeJobs = gst ? await createGstIntakeJobs({ gst, extract: gstIntakeExtract, temporaryRoot: gstIntakeTemporaryRoot, clock: gstIntakeClock, scope: !databaseUrl && authDbPath === ":memory:" ? randomUUID() : `${authDbPath}:${namespacePrefix}` }) : null;
   } catch (error) {
     await intakeJobs?.close();
     await Promise.allSettled([store?.close(), ledger?.close(), auth?.close()]);

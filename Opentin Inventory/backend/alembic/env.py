@@ -35,7 +35,7 @@ def get_url() -> str:
 
 
 def run_migrations_offline() -> None:
-    schema = get_settings().opentin_inventory_schema if get_url().startswith("postgresql") else None
+    schema = (get_settings().opentin_inventory_schema or None) if get_url().startswith("postgresql") else None
     context.configure(
         url=get_url(),
         target_metadata=target_metadata,
@@ -63,7 +63,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        schema = get_settings().opentin_inventory_schema if connection.dialect.name == "postgresql" else None
+        schema = (get_settings().opentin_inventory_schema or None) if connection.dialect.name == "postgresql" else None
         if schema:
             connection.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
             connection.commit()
