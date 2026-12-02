@@ -783,9 +783,10 @@ def days_between(start: date, end: date) -> list[date]:
 
 
 def period_label(start: date, end: date) -> str:
+    # "%-d" (no leading zero) only exists on Linux/macOS; building it by hand gives the same text on Windows.
     if start == end:
-        return start.strftime("%B %-d")
-    return f"{start.strftime('%B %-d')}-{end.day}"
+        return f"{start.strftime('%B')} {start.day}"
+    return f"{start.strftime('%B')} {start.day}-{end.day}"
 
 
 def parse_date(value: Any) -> date | None:

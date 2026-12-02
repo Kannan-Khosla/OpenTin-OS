@@ -502,7 +502,11 @@ def _sqlite_crash_worker(url, preview_id, owner_key, sender):
     def after_proof(db, *args, **kwargs):
         result = original(db, *args, **kwargs)
         sender.send({'process': os.getpid(), 'job': kwargs['reference_id']})
-        signal.pause()
+        if hasattr(signal, 'pause'):
+            signal.pause()
+        else:  # Windows: no signal.pause; wait to be killed the same way
+            import time
+            time.sleep(3600)
         return result
     workflow.set_opening_balance = after_proof
     from app.services.import_ownership import ImportOwner
@@ -531,8 +535,12 @@ def test_real_sqlite_process_death_releases_file_exclusion_and_recovers_proofs(l
         during = lifecycle.commit(preview, 'sqlite-crash-original')
         assert during.status_code == 409 and during.json()['detail']['code'] == 'preview_in_progress', during.text
         assert len(lifecycle.snapshot()['stock_mutation_requests']) == 1
-        os.kill(process.pid, signal.SIGKILL); process.join(10)
-        assert process.exitcode == -signal.SIGKILL
+        if os.name == 'nt':  # Windows: TerminateProcess, reported by multiprocessing as -SIGTERM
+            process.kill(); process.join(10)
+            assert process.exitcode == -signal.SIGTERM
+        else:
+            os.kill(process.pid, signal.SIGKILL); process.join(10)
+            assert process.exitcode == -signal.SIGKILL
         result = lifecycle.commit(preview, 'sqlite-crash-original')
         state = assert_original(lifecycle, preview, result, source)
         assert result.json()['import_job_id'] == stopped['job']

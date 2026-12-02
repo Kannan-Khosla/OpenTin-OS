@@ -10,7 +10,11 @@ import secrets
 
 from flask import Flask, abort, current_app, g, has_request_context, jsonify, redirect, render_template, request, session, url_for
 
-from . import charts, email_store, insights, views
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from . import chat_log, charts, email_store, insights, views
 from .contract import Available, DashboardPayload, iter_metrics, resolve
 from .formatting import fmt_day, fmt_value
 from .glossary import BY_PATH, GLOSSARY, SECTION_TITLES, section_of
@@ -96,7 +100,7 @@ def create_app(*,os_secret=None,public_origin='',database_store=None,session_key
 
     @app.before_request
     def _guard_writes():
-        if request.method != "POST":
+        if request.method != "POST" or request.endpoint == "chat_ingest":
             return
         sent = request.form.get("csrf", "")
         if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
@@ -169,6 +173,8 @@ def create_app(*,os_secret=None,public_origin='',database_store=None,session_key
                 if group == "Email":
                     groups[group].extend(email_items)
             groups[group].append(dict(key=slug, title=title, icon=ico, href=href(slug)))
+            if slug == "geography":
+                groups[group].append(dict(key="ai_chat", title="AI chat", icon="contacts", href=url_for("ai_chat")))
             if slug == "sources":
                 groups[group].append(dict(key="activity", title="Activity", icon="activity", href=url_for("activity")))
         return [(g, groups[g]) for g in order]
@@ -245,6 +251,42 @@ def create_app(*,os_secret=None,public_origin='',database_store=None,session_key
         if request.args.get("mode") not in (None, "real"):
             abort(400)
         return jsonify(load(current_range()).model_dump(mode="json"))
+
+    @app.post("/internal/chat-questions")
+    def chat_ingest():
+        """One chatbot question, forwarded by the OpenTin OS gateway with the private ingest key."""
+        key = app.config.get("CHAT_INGEST_KEY") or os.environ.get("OPENTIN_CHAT_INGEST_KEY", "")
+        supplied = request.headers.get("Authorization", "")
+        if len(key) < 32 or not secrets.compare_digest(supplied.encode(), f"Bearer {key}".encode()):
+            abort(404)
+        if request.mimetype != "application/json" or (request.content_length or 0) > chat_log.MAX_BODY:
+            return jsonify(error="Send one JSON question entry."), 415
+        raw = request.get_data(cache=False)
+        if len(raw) > chat_log.MAX_BODY:
+            return jsonify(error="Too large."), 413
+        try:
+            entry = chat_log.clean_entry(json.loads(raw))
+        except (ValueError, UnicodeDecodeError) as error:
+            return jsonify(error=str(error)), 400
+        chat_log.record(entry)
+        return jsonify(stored=True), 201
+
+    def chat_time(value: str) -> str:
+        try:
+            moment = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("America/Edmonton"))
+        except ValueError:
+            return value
+        return f"{moment.strftime('%b')} {moment.day}, {moment.strftime('%I:%M %p').lstrip('0')}"
+
+    @app.get("/ai-chat")
+    def ai_chat():
+        days = current_range()
+        rows = chat_log.recent(days)
+        return render_template("ai_chat.html", p=load(28), days=28, slug="ai_chat", nav_key="ai_chat", title="AI chat",
+                               crumbs=[("Website", None)], show_range=False, heading=None,
+                               summary="What shoppers ask the chat assistant on opentin.ca, newest first.",
+                               rows=rows, totals=chat_log.summary(rows), chat_days=days,
+                               outcome_words=chat_log.OUTCOME_WORDS, chat_time=chat_time)
 
     from . import workspace
     workspace.register(app, load=load, current_range=current_range)

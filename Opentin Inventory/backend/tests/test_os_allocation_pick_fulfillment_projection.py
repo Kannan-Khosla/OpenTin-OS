@@ -1,6 +1,7 @@
 """Quantity workflow contracts through real signed requests and disposable ORM data."""
 from copy import deepcopy
 
+import os
 import pytest
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
@@ -19,8 +20,16 @@ def no_provider_transport(monkeypatch):
     import socket
     def blocked(*args, **kwargs): pytest.fail('Provider/network transport must remain disabled.')
     monkeypatch.setattr(httpx.HTTPTransport, 'handle_request', blocked)
-    monkeypatch.setattr(socket.socket, 'connect', blocked)
-    monkeypatch.setattr(socket.socket, 'connect_ex', blocked)
+    # Windows asyncio builds its internal socketpair with a loopback connect; only that stays allowed there.
+    original_connect, original_connect_ex = socket.socket.connect, socket.socket.connect_ex
+    def loopback_only(original):
+        def connect(self, address, *rest):
+            if os.name == 'nt' and isinstance(address, tuple) and address[0] in ('127.0.0.1', '::1'):
+                return original(self, address, *rest)
+            return blocked()
+        return connect
+    monkeypatch.setattr(socket.socket, 'connect', loopback_only(original_connect))
+    monkeypatch.setattr(socket.socket, 'connect_ex', loopback_only(original_connect_ex))
 
 
 def operational(response, status=200):
@@ -533,14 +542,15 @@ def test_message_languages_reject_opaque_near_matches_and_malformed_lists():
     # No repeated text grammar: SKU/order identities have bounded slots and ID
     # slots are digits. Bound long malformed input independently of pytest time.
     def deadline(signum, frame): raise TimeoutError('message validation exceeded its bound')
-    prior = signal.signal(signal.SIGALRM, deadline)
+    alarm = hasattr(signal, 'SIGALRM')  # Windows has no SIGALRM; the elapsed-time bound below still applies
+    prior = signal.signal(signal.SIGALRM, deadline) if alarm else None
     started = time.monotonic()
     try:
-        signal.setitimer(signal.ITIMER_REAL, 1)
+        if alarm: signal.setitimer(signal.ITIMER_REAL, 1)
         for message in ['Order ' + 'X: ' * 10000 + 'private', 'Order line ' + '9' * 10000 + ' cannot be fully picked. private']:
             with pytest.raises(ValueError): project_tree(message, FIFO_MESSAGE)
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0); signal.signal(signal.SIGALRM, prior)
+        if alarm: signal.setitimer(signal.ITIMER_REAL, 0); signal.signal(signal.SIGALRM, prior)
     assert time.monotonic() - started < 1
 
 

@@ -59,7 +59,7 @@ def strip_active(obj, seen):
 
 
 def render(data):
-    manifest = json.loads((ROOT / "cra-gst-working-copy.json").read_text())
+    manifest = json.loads((ROOT / "cra-gst-working-copy.json").read_text(encoding="utf-8"))
     template = (ROOT / "cra-gst-working-copy.pdf").read_bytes()
     if len(template) != manifest["bytes"] or hashlib.sha256(template).hexdigest() != manifest["sha256"]:
         raise ValueError("CRA template integrity check failed")

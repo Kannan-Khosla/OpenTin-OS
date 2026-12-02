@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="split">
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>Last {{ chat_days }} days</h2>
+      <p class="sheet-sub">Questions shoppers typed into the opentin.ca chat assistant.</p></div></header>
+    <div class="sheet-body">
+      <dl class="kv">
+        <div><dt>Questions</dt><dd><span class="kv-value">{{ totals.questions }}</span></dd></div>
+        <div><dt>Chats</dt><dd><span class="kv-value">{{ totals.chats }}</span></dd></div>
+        <div><dt>Answered</dt><dd><span class="kv-value">{% if totals.answered_rate is not none %}{{ '%.0f' % (totals.answered_rate * 100) }}%{% else %}–{% endif %}</span></dd></div>
+        <div><dt>Showed products</dt><dd><span class="kv-value">{{ totals.with_products }}</span></dd></div>
+        <div><dt>Sent to a person</dt><dd><span class="kv-value">{{ totals.handoffs }}</span></dd></div>
+      </dl>
+    </div>
+    <div class="sheet-foot"><span class="muted">
+      {% for d in (7, 28, 90) %}{% if d == chat_days %}<strong>{{ d }} days</strong>{% else %}<a href="{{ url_for('ai_chat', range=d) }}">{{ d }} days</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+    </span></div>
+  </section>
+  <section class="sheet">
+    <header class="sheet-head"><div><h2>What is kept</h2></div></header>
+    <div class="sheet-body"><p class="muted">The question, what the assistant did with it and a random chat id. Emails, phone numbers and postal codes are masked before they are saved. No names, IP addresses or browser details are kept, and the assistant's reply text is not stored.</p></div>
+  </section>
+</div>
+<section class="sheet" id="questions">
+  <header class="sheet-head"><div><h2>Questions</h2><p class="sheet-sub">Newest first{% if rows|length >= 500 %} (latest 500){% endif %}.</p></div></header>
+  {% if rows %}
+  <div class="table-scroll"><table class="chat-table">
+    <thead><tr><th scope="col">When</th><th scope="col">Question</th><th scope="col">Result</th><th scope="col">Products shown</th><th scope="col">Chat</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="When"><time datetime="{{ r.at }}">{{ chat_time(r.at) }}</time></td>
+        <td data-label="Question" class="chat-q">{{ r.question }}</td>
+        <td data-label="Result">{{ outcome_words.get(r.outcome, r.outcome) }}{% if r.handoff %} · sent to contact page{% endif %}{% if r.offered_page %}<br><span class="cell-sub">offered {{ r.offered_page|replace('https://opentin.ca', '') }}</span>{% endif %}</td>
+        <td data-label="Products shown">{{ r.products_shown|length if r.products_shown else '–' }}</td>
+        <td data-label="Chat"><span class="cell-sub">{{ (r.session or '')[:6] or '–' }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">{{ icon('activity') }}<h3>No questions yet</h3><p>Once the chat assistant on opentin.ca is connected to OpenTin OS, every question shoppers ask shows up here.</p></div>
+  {% endif %}
+</section>
+<style>
+@media (max-width: 640px) {
+  .chat-table, .chat-table tbody, .chat-table tr, .chat-table td { display: block; width: 100%; }
+  .chat-table thead { display: none; }
+  .chat-table tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .chat-table td { display: flex; gap: 12px; justify-content: space-between; padding: 3px 0; border: 0; text-align: right; }
+  .chat-table td::before { content: attr(data-label); color: var(--muted, #8a93a6); text-align: left; flex: 0 0 auto; }
+  .chat-table td.chat-q { display: block; text-align: left; font-weight: 600; padding-bottom: 6px; }
+  .chat-table td.chat-q::before { content: none; }
+}
+</style>
+{% endblock %}

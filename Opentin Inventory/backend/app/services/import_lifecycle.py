@@ -1,6 +1,5 @@
 """Process-owned exclusion for stored previews, including per-row stock commits."""
 from contextlib import contextmanager
-import fcntl
 from functools import wraps
 from hashlib import sha256
 from inspect import signature
@@ -10,6 +9,27 @@ import tempfile
 
 from fastapi import HTTPException
 from sqlalchemy import text
+
+if os.name == 'nt':  # Windows development machines: msvcrt byte-range lock instead of flock
+    import msvcrt
+
+    def _try_lock(descriptor):
+        try:
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            raise BlockingIOError from None
+
+    def _unlock(descriptor):
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def _try_lock(descriptor):
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _unlock(descriptor):
+        pass  # flock is released when the descriptor closes
 
 
 def preview_busy():
@@ -65,16 +85,22 @@ def preview_exclusion(db, preview_id):
         digest = sha256(f'{identity}:{preview_id}'.encode()).hexdigest()
         directory = Path(tempfile.gettempdir()) / 'opentin-import-locks'
         directory.mkdir(mode=0o700, exist_ok=True)
-        descriptor = os.open(directory / digest, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        descriptor = os.open(directory / digest, os.O_CREAT | os.O_RDWR | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        locked = False
         try:
             try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _try_lock(descriptor)
+                locked = True
             except BlockingIOError:
                 raise preview_busy() from None
             yield
         finally:
             db.rollback()
-            os.close(descriptor)
+            try:
+                if locked:
+                    _unlock(descriptor)
+            finally:
+                os.close(descriptor)
 
 
 def serialized_preview(function):

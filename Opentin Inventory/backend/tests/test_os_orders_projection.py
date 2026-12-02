@@ -858,11 +858,12 @@ from app.services.order_contracts import OPERATIONAL_MESSAGE
 from app.services.response_contracts import project_tree
 def deadline(signum, frame):
     raise TimeoutError("match work exceeded its bound")
-signal.signal(signal.SIGALRM, deadline)
+alarm = hasattr(signal, "SIGALRM")  # Windows: no SIGALRM; match_seconds is asserted instead
+if alarm: signal.signal(signal.SIGALRM, deadline)
 text = "Cancellation could not restore picked stock. " + ("Order X is completed and cannot be unpicked. " * 100) + "opaque suffix"
 result = {"rejected": False, "timed_out": False}
 started = time.monotonic()
-signal.setitimer(signal.ITIMER_REAL, 1)
+if alarm: signal.setitimer(signal.ITIMER_REAL, 1)
 try:
     project_tree(text, OPERATIONAL_MESSAGE)
 except ValueError:
@@ -870,7 +871,7 @@ except ValueError:
 except TimeoutError:
     result["timed_out"] = True
 finally:
-    signal.setitimer(signal.ITIMER_REAL, 0)
+    if alarm: signal.setitimer(signal.ITIMER_REAL, 0)
 result["match_seconds"] = time.monotonic() - started
 print(json.dumps(result))
 '''
@@ -878,3 +879,4 @@ print(json.dumps(result))
     assert completed.returncode == 0, completed.stderr
     result = json.loads(completed.stdout)
     assert result['rejected'] and not result['timed_out'], result
+    assert result['match_seconds'] < 1, result

@@ -13,6 +13,7 @@ import { makeBackup } from "./backup.mjs";
 import { configureBusinessTimezone } from "./ledger.mjs";
 import { createWorkspace } from "./workspace.mjs";
 import { createAnalyticsGateway, createCRMGateway } from "./analytics-gateway.mjs";
+import { createChatbotIntake } from "./chatbot-intake.mjs";
 import { createWorkspaceIdentity } from "./workspace-identity.mjs";
 import { roleCapabilities, requireCapability } from "./identity-permissions.mjs";
 import { findWorkspaceRecord, validateReceiving, workspaceRecordId } from "./workspace-records.mjs";
@@ -102,6 +103,7 @@ export async function createApp({
   inventoryTarget = "",
   analyticsTarget = "",
   analyticsSecret = "",
+  chatbotIngestToken = process.env.OPENTIN_CHATBOT_INGEST_TOKEN || "",
   analyticsSalesEnabled = process.env.OPENTIN_ANALYTICS_CONNECTIONS === 'enabled',
   crmTarget = "",
   crmSecret = "",
@@ -193,6 +195,7 @@ export async function createApp({
   }
   const salesReport=createSalesReporter({woo,enabled:analyticsSalesEnabled});
   const salesServiceKey=analyticsSecret&&analyticsSalesKey(analyticsSecret);
+  const chatbotIntake=createChatbotIntake({token:chatbotIngestToken,analyticsTarget,analyticsSecret,publicOrigin});
   let inventoryGateway, analyticsGateway, crmGateway, websiteBridge;
   try {
     inventoryGateway = inventoryTarget ? createInventoryGateway({ target: inventoryTarget, secret: inventorySecret, directory: inventoryDirectory, auth, publicOrigin }) : null;
@@ -263,6 +266,7 @@ export async function createApp({
         response.end();
         return;
       }
+      if (await chatbotIntake(request, url, send)) return;
       const origin = request.headers.origin;
       const origins = publicOrigin ? [publicOrigin] : [`http://127.0.0.1:${port}`, `http://localhost:${port}`, "http://127.0.0.1:4317", "http://localhost:4317", ...(booksUrl ? [new URL(booksUrl).origin] : [])];
       if (origin && !origins.includes(origin)) fail("This origin is not allowed.", 403);

@@ -193,7 +193,8 @@ function bootstrapFile(path) {
   descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stat = fstatSync(descriptor);
-    if (!stat.isFile() || stat.size > 512 || stat.mode & 0o077)
+    // Windows reports every file as 0o666 (access is controlled by ACLs, not mode bits), so only check bits elsewhere.
+    if (!stat.isFile() || stat.size > 512 || (process.platform !== "win32" && stat.mode & 0o077))
       throw new Error(
         "Bootstrap token file must be a private regular file with mode 0600.",
       );

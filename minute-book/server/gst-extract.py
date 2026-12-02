@@ -695,7 +695,8 @@ def main():
             scratch_root = request.get('scratchRoot')
             if scratch_root is not None:
                 scratch_info = os.lstat(scratch_root)
-                if not stat.S_ISDIR(scratch_info.st_mode) or scratch_info.st_uid != os.getuid() or scratch_info.st_mode & 0o077:
+                # Windows has no owner uid or permission bits (ACLs instead); there only the directory type is checked.
+                if not stat.S_ISDIR(scratch_info.st_mode) or (hasattr(os, 'getuid') and (scratch_info.st_uid != os.getuid() or scratch_info.st_mode & 0o077)):
                     raise ValueError()
             with tempfile.TemporaryDirectory(prefix='gst-extract-', dir=scratch_root) as directory:
                 context = {'expanded': 0, 'members': 0, 'cells': 0}

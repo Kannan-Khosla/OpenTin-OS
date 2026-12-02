@@ -6,6 +6,7 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -28,7 +29,7 @@ def module():
 
 
 def vectors():
-    return json.loads(VECTORS.read_text())['vectors']
+    return json.loads(VECTORS.read_text(encoding='utf-8'))['vectors']
 
 
 def seal_for(proof, origin='counter', index=None):
@@ -416,9 +417,13 @@ def test_approved_vectors_and_independent_three_language_canonical_bytes():
         text, hashed = module().canonical_commerce(vector['input'])
         assert text == vector['canonicalUtf8'] and hashed == vector['commerceManifestHash']
     script = "const fs=require('fs');const c=x=>Array.isArray(x)?x.map(c):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,c(x[k])])):x;process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0,'utf8')).map(v=>JSON.stringify(c(v.input)))));"
-    node = subprocess.run(['/Users/kannankhosla/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', '-e', script], input=json.dumps(vectors(), ensure_ascii=False), text=True, capture_output=True, check=True)
+    # Use the node/php on PATH (was hard-coded to one developer's Mac); skip only if a runtime is missing.
+    node_bin, php_bin = shutil.which('node'), shutil.which('php')
+    if not node_bin or not php_bin:
+        pytest.skip('Cross-language canonical check needs node and php on PATH.')
+    node = subprocess.run([node_bin, '-e', script], input=json.dumps(vectors(), ensure_ascii=False), text=True, encoding='utf-8', capture_output=True, check=True)
     php_script = '$v=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);function c($x){if(!is_array($x))return $x;if(!array_is_list($x))ksort($x,SORT_STRING);foreach($x as &$v)$v=c($v);return $x;}$o=[];foreach($v as $a)$o[]=json_encode(c($a["input"]),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_LINE_TERMINATORS|JSON_THROW_ON_ERROR);echo json_encode($o,JSON_THROW_ON_ERROR);'
-    php = subprocess.run(['/opt/homebrew/opt/php@8.3/bin/php', '-r', php_script], input=json.dumps(vectors(), ensure_ascii=False), text=True, capture_output=True, check=True)
+    php = subprocess.run([php_bin, '-r', php_script], input=json.dumps(vectors(), ensure_ascii=False), text=True, encoding='utf-8', capture_output=True, check=True)
     assert json.loads(node.stdout) == json.loads(php.stdout) == [v['canonicalUtf8'] for v in vectors()]
 
 

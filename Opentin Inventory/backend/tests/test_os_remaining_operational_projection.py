@@ -1,6 +1,7 @@
 """Remaining operational JSON contracts through signed auth, real services and disposable SQLite."""
 from copy import deepcopy
 from dataclasses import replace
+import os
 import csv
 from io import StringIO
 import json
@@ -43,8 +44,16 @@ def bounded_dependencies(monkeypatch):
     import socket
     def blocked(*args, **kwargs): pytest.fail('External HTTP/socket transport is disabled.')
     monkeypatch.setattr(httpx.HTTPTransport, 'handle_request', blocked)
-    monkeypatch.setattr(socket.socket, 'connect', blocked)
-    monkeypatch.setattr(socket.socket, 'connect_ex', blocked)
+    # Windows asyncio builds its internal socketpair with a loopback connect; only that stays allowed there.
+    original_connect, original_connect_ex = socket.socket.connect, socket.socket.connect_ex
+    def loopback_only(original):
+        def connect(self, address, *rest):
+            if os.name == 'nt' and isinstance(address, tuple) and address[0] in ('127.0.0.1', '::1'):
+                return original(self, address, *rest)
+            return blocked()
+        return connect
+    monkeypatch.setattr(socket.socket, 'connect', loopback_only(original_connect))
+    monkeypatch.setattr(socket.socket, 'connect_ex', loopback_only(original_connect_ex))
 
 
 def operational(response, status=200):

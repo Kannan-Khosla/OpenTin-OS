@@ -21,6 +21,8 @@ class DatabaseStore:
         self.metadata=MetaData(schema=schema)
         self.documents=Table('documents',self.metadata,Column('kind',String(24),primary_key=True),Column('id',String(64),primary_key=True),Column('payload',Text,nullable=False))
         self.audit=Table('audit',self.metadata,Column('id',Integer,primary_key=True,autoincrement=True),Column('payload',Text,nullable=False))
+        self.chats=Table('chat_questions',self.metadata,Column('id',Integer,primary_key=True,autoincrement=True),
+            Column('at',String(20),nullable=False,index=True),Column('payload',Text,nullable=False))
 
     def initialize(self):
         with self.engine.begin() as connection:
@@ -33,6 +35,7 @@ class DatabaseStore:
         with self.engine.connect() as connection:
             connection.execute(select(self.documents).limit(0))
             connection.execute(select(self.audit).limit(0))
+            connection.execute(select(self.chats).limit(0))
 
     def _kind(self,kind):
         if kind not in (*email_store.KINDS,'settings'):raise ValueError('Unknown Analytics document kind.')
@@ -70,6 +73,15 @@ class DatabaseStore:
 
     def append_log(self,entry):
         with self.engine.begin() as connection:connection.execute(insert(self.audit).values(payload=json.dumps(entry,ensure_ascii=False)))
+
+    def append_chat(self,entry):
+        with self.engine.begin() as connection:
+            connection.execute(insert(self.chats).values(at=entry['at'],payload=json.dumps(entry,ensure_ascii=False)))
+
+    def read_chats(self,since,limit=500):
+        with self.engine.connect() as connection:
+            return [json.loads(value) for value in connection.scalars(select(self.chats.c.payload)
+                .where(self.chats.c.at>=since).order_by(self.chats.c.at.desc(),self.chats.c.id.desc()).limit(min(int(limit),2000)))]
 
     def read_log(self,limit=200):
         if limit<=0:return []

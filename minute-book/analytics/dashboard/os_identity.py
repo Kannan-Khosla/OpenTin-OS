@@ -24,10 +24,14 @@ def install(app,secret,origin,store,session_key=None):
         SESSION_COOKIE_SECURE=address.scheme=='https',TRUSTED_HOSTS=[address.hostname])
     from . import email_store
     email_store.backend=store
+    from . import chat_log
+    chat_log.backend=store
+    app.config['CHAT_INGEST_KEY']=chat_log.ingest_key(secret)
     nonces={};lock=threading.Lock()
 
     @app.before_request
     def authenticate():
+        if request.path=='/internal/chat-questions' and request.method=='POST':return  # bearer key checked by the route
         raw=request.headers.get('X-OpenTin-Analytics-Identity','')
         try:
             if len(raw)>4096:raise ValueError

@@ -4,7 +4,8 @@ import {copyFileSync} from 'node:fs';
 import { root, inventoryRoot } from "./os-environment.mjs";
 
 function run(args, cwd, env = process.env) {
-  const result = spawnSync("npm", args, { cwd, env, stdio: "inherit" });
+  // On Windows npm is npm.cmd, which Node only starts through a shell (the arguments here are fixed strings).
+  const result = spawnSync("npm", args, { cwd, env, stdio: "inherit", shell: process.platform === "win32" });
   if (result.error || result.status !== 0) process.exit(result.status || 1);
 }
 run(["run", "build:books"], root);

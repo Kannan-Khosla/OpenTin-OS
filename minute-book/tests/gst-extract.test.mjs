@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 
 const bundledPython = '/Users/kannankhosla/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3'
 const python = process.env.OPENTIN_GST_PYTHON || (existsSync(bundledPython) ? bundledPython : 'python3')
@@ -336,7 +337,7 @@ test('CSV legacy encodings and malformed quotations require review', async t => 
 test('the worker makes no network calls while preserving inert source strings', async t => {
   const file = await fixture(t, 'network.csv', 'Memo,Formula\nhttps://invalid.example,=WEBSERVICE("https://invalid.example")')
   const executable = path.join(file.dir, 'offline-python')
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   await writeFile(executable, `#!${python}\nimport runpy,socket\ndef denied(*args,**kwargs):raise RuntimeError('network is forbidden')\nsocket.socket=denied\nrunpy.run_path(${JSON.stringify(worker)},run_name='__main__')\n`)
   await chmod(executable, 0o700)
   const { documents: [doc] } = await extract(file, { python: executable })
@@ -384,7 +385,7 @@ test('image decoding rejects unsupported actual formats before loading or OCR', 
 
 test('actual expanded bytes and total JSON are bounded independently of declared sizes', async t => {
   const file = await fixture(t, 'limits.txt', 'invented payload'.repeat(300))
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,json,sys,zipfile
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -408,7 +409,7 @@ assert m.main()==1,'total JSON must reject overflow'
 test('workbook ZIP expansion shares the enclosing archive budget', async t => {
   const file = await fixture(t, 'budget.xlsx')
   generate(file.path, workbookSource)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,zipfile
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -531,7 +532,7 @@ parts['xl/sharedStrings.xml']=('<sst xmlns="'+namespace+'"><si><t>'+('S'*16384)+
 with zipfile.ZipFile(sys.argv[1],'w',compression=zipfile.ZIP_DEFLATED) as z:
  for name,data in parts.items():z.writestr(name,data)
 `)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,json,sys
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -562,7 +563,7 @@ assert all(json.loads(line)['type']!='result' for line in sys.stdout.getvalue().
 })
 
 test('output budgets count escaped Unicode, control characters, duplicated PDF text and archive documents', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   for (const value of ['\u2028'.repeat(1024), '\u0000'.repeat(1024)]) {
     const file = await fixture(t, 'escaped.txt', value)
     const result = spawnSync(python, ['-c', String.raw`
@@ -658,7 +659,7 @@ with zipfile.ZipFile(sys.argv[1],'w',compression=zipfile.ZIP_STORED) as z:
    for _ in range(160):member.write(block)
  z.writestr('note.txt','SYNTHETIC STREAMED NOTE')
 `)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import hashlib,importlib.util,io,json,sys,tracemalloc
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -684,7 +685,7 @@ sys.__stdout__.write(str(round(peak/1024/1024,2)))
 
 test('OCR closes original and converted pixel buffers before launching the subprocess without copying RGB', async t => {
   const file = await fixture(t, 'lifetime.png')
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,tempfile
 from PIL import Image
@@ -720,7 +721,7 @@ with tempfile.TemporaryDirectory() as directory:
 })
 
 test('native OCR and rendering subprocess thread pools are bounded without mutating parent configuration', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,json,os,sys
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -736,7 +737,7 @@ assert all(os.environ[key]=='9' for key in keys),'parent environment must remain
 })
 
 test('large TXT CSV and QIF sources are decoded and parsed incrementally within bounded memory', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   for (const [name, line, repeats, memoryMiB] of [
     ['large.txt', 'A'.repeat(1024), 80 * 1024, 16],
     ['large.csv', '2025-01-02,-12.3000,Invented source\n', 450000, 32],
@@ -789,7 +790,7 @@ test('streamed text preserves UTF-16, late encoding fallback, mixed QIF line sep
 test('oversize top-level images fail the image byte limit before allocating their source bytes', async t => {
   const file = await fixture(t, 'large-image.png', '')
   await truncate(file.path, 32 * 1024 * 1024 + 1)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,json,sys,tracemalloc
 spec=importlib.util.spec_from_file_location('gst_extract',sys.argv[1])
@@ -820,7 +821,7 @@ test('streamed CRLF boundaries and final QIF lines retain exact physical row acc
 })
 
 test('safe JPEG and PNG OCR uses byte-identical private originals without decoding Python pixels', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,tempfile
 from pathlib import Path
@@ -847,7 +848,7 @@ for format,data in sources:
 })
 
 test('accepted high-resolution sources reach native OCR at bounded pixels with provenance and explicit review warning', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import hashlib,importlib.util,io,sys,tempfile,weakref
 from pathlib import Path
@@ -911,7 +912,7 @@ for format,mode,dimensions in [('PNG','RGB',(5000,5000)),('JPEG','RGB',(4000,300
 })
 
 test('large private PDF raster paths share the OCR pixel budget and corrupt PNG CRCs remain rejected', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import hashlib,importlib.util,io,sys,tempfile
 from pathlib import Path
@@ -947,7 +948,7 @@ with tempfile.TemporaryDirectory() as directory:
 test('safe JPEG at the eight-megapixel OCR boundary stays byte-identical without a Python decoded image core', async t => {
   const file = await fixture(t, 'full-resolution.jpg')
   generate(file.path, "import sys\nfrom PIL import Image,ImageDraw,ImageFont\nimage=Image.new('RGB',(3200,2500),'white')\nImageDraw.Draw(image).text((150,300),'SYNTHETIC FULL RESOLUTION',fill='black',font=ImageFont.load_default(size=160))\nimage.save(sys.argv[1],format='JPEG',quality=95);image.close()")
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,resource,sys,tempfile
 from pathlib import Path
@@ -975,7 +976,7 @@ print(round(delta,2))
 })
 
 test('large progressive interlaced and animated sources remain accounted partial evidence without decoding pixels', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import hashlib,importlib.util,io,struct,sys,tempfile,zlib
 from PIL import Image
@@ -1027,7 +1028,7 @@ image.save(sys.argv[1],format='JPEG',quality=90);image.close()
 })
 
 test('real libvips environment blocks native VIPS input while generated tiled TIFF stays compatible', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,os,shutil,sys,tempfile
 from pathlib import Path
@@ -1056,7 +1057,7 @@ with tempfile.TemporaryDirectory() as directory:
 })
 
 test('tiled TIFF intermediate capacity includes edge tile padding without accepting one byte beyond its bound', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,os,sys,tempfile
 from pathlib import Path
@@ -1094,7 +1095,7 @@ for overflow in [0,1]:
 })
 
 test('native preprocessing children use private scratch permissions and bounded libvips settings', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,json,sys,tempfile
 from pathlib import Path
@@ -1110,7 +1111,7 @@ with tempfile.TemporaryDirectory() as directory:
 })
 
 test('large-image preprocessing failures and invalid output cannot fall back to full-resolution Pillow or reach OCR', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,os,sys,tempfile
 from pathlib import Path
@@ -1169,7 +1170,7 @@ for failure in ['missing','native-failed','native-oversized','output-oversized',
 })
 
 test('alpha CMYK palette animation and supported format mismatches retain sanitized PNG fallback', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,tempfile
 from pathlib import Path
@@ -1210,7 +1211,7 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 c=canvas.Canvas(sys.argv[1],pagesize=(600,300));c.drawImage(ImageReader(image),20,100,width=560,height=140);c.save()
 `)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,sys,tempfile
 from pathlib import Path
@@ -1244,7 +1245,7 @@ test('corrupt safe-image payloads and native OCR failures remain explicit', asyn
   const { documents: [doc] } = await extract(file)
   assert.equal(doc.text, '')
   assert.match(doc.warnings.join(' '), /OCR failed/i)
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,tempfile
 from PIL import Image
@@ -1268,7 +1269,7 @@ assert not calls,'truncated payloads must fail before native processing'
 })
 
 test('direct image paths are restricted to regular files in the private worker directory and caps precede OCR', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,struct,sys,tempfile,zlib
 from pathlib import Path
@@ -1309,7 +1310,7 @@ with tempfile.TemporaryDirectory() as outer:
 })
 
 test('single-frame APNG metadata transparency and 16-bit PNGs cannot bypass sanitized fallback', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,struct,sys,tempfile,zlib
 from pathlib import Path
@@ -1345,7 +1346,7 @@ for data,animated in sources:
 })
 
 test('PNG CRC damage is rejected before native OCR and trailing JPEG bytes use strict fallback', async t => {
-  const worker = new URL('../server/gst-extract.py', import.meta.url).pathname
+  const worker = fileURLToPath(new URL('../server/gst-extract.py', import.meta.url))
   const result = spawnSync(python, ['-c', String.raw`
 import importlib.util,io,sys,tempfile
 from pathlib import Path
